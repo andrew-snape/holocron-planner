@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.37
+
+- Add a class list: paste the names from Compass, a spreadsheet or an email, check how each was split into first name and surname, then add them all at once. "Ava Adams", "Adams, Ava", "ADAMS Ava" and spreadsheet rows with a heading all work. Names already on the roll are skipped, and Undo takes the whole list back. Find it under File, then Add Class List, or the arrow beside Add student.
+
 ## 1.36
 
 - You can keep more than one class. Choose File, then Class, then Add Class. Switch from File, then Class, from the class menu in the toolbar, or with Control+Command and the class's number. The open class's name shows in the title bar.

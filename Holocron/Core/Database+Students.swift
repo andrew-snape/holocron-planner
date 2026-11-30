@@ -52,6 +52,25 @@ extension Database {
         return id
     }
 
+    /// Adds a whole class list in one step, which Undo takes back in one step. Only adds rows.
+    @discardableResult
+    func addStudents(_ names: [(first: String, surname: String)]) -> [String] {
+        var ids: [String] = []
+        let n = names.count
+        withUndo("Add Class List", done: "\(n) student\(n == 1 ? "" : "s") added", tables: [.students]) {
+            var used = Set(rows(.students).map { $0.s("id") })
+            for p in names {
+                var id = uid()
+                while used.contains(id) { id = uid() }
+                used.insert(id)
+                append(.students, Student(id: id, first: p.first, surname: p.surname).asRow)
+                ids.append(id)
+            }
+            touch(.students)
+        }
+        return ids
+    }
+
     func updateStudent(_ s: Student) {
         update(.students, where: { $0.s("id") == s.id }) { row in
             for (k, v) in s.asRow { row[k] = v }

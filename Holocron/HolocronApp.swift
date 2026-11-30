@@ -37,6 +37,8 @@ struct HolocronApp: App {
                 Button("New Student…") { model.sheet = .newStudent }
                     .keyboardShortcut("n", modifiers: .command)
                     .disabled(model.sheet != nil || !model.isEnabled(.students))
+                Button("Add Class List…") { model.sheet = .classList }
+                    .disabled(model.sheet != nil || !model.isEnabled(.students) || !model.canWrite(.students))
                 Button("Log Note…") { model.nav = .quick }
                     .keyboardShortcut("l", modifiers: .command)
                     .disabled(model.sheet != nil || !model.isEnabled(.quick))

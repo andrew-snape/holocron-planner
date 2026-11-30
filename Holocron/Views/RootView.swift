@@ -146,6 +146,7 @@ struct SheetRouter: View {
         case .merge: MergeSheet()
         case .groups: GroupsSheet()
         case .addClass: AddClassSheet()
+        case .classList: ClassListSheet()
         }
     }
 }

@@ -118,6 +118,7 @@ enum ActiveSheet: Identifiable {
     case merge
     case groups
     case addClass
+    case classList
 
     var id: String {
         switch self {
@@ -140,6 +141,7 @@ enum ActiveSheet: Identifiable {
         case .merge: return "merge"
         case .groups: return "groups"
         case .addClass: return "addclass"
+        case .classList: return "classlist"
         }
     }
 }

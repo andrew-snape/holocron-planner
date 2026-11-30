@@ -33,8 +33,16 @@ struct StudentsView: View {
             // The empty screen and the narrow layout have their own Add student button.
             if !model.db.roster.isEmpty && !narrow {
                 ToolbarItem(placement: .primaryAction) {
-                    Button { model.sheet = .newStudent } label: { Label("Add student", systemImage: "plus") }
-                        .help("Add a student")
+                    Menu {
+                        Button("Add student…") { model.sheet = .newStudent }
+                        Button("Add class list…") { model.sheet = .classList }
+                    } label: {
+                        Label("Add student", systemImage: "plus")
+                    } primaryAction: {
+                        model.sheet = .newStudent
+                    }
+                    .help("Add a student. Click the arrow to paste a class list.")
+                    .accessibilityHint("Menu with Add class list")
                 }
             }
         }
@@ -60,8 +68,10 @@ struct StudentsView: View {
 
     private var noStudents: some View {
         VStack(spacing: 14) {
-            EmptyNote(title: "No students yet", message: "Add your class to log notes, mark work and build report packs.",
-                      actionTitle: "Add student") { model.sheet = .newStudent }
+            EmptyNote(title: "No students yet", message: "Paste your class list or add students one at a time. Then you can log notes, mark work and build report packs.",
+                      actionTitle: "Add class list") { model.sheet = .classList }
+            Button("Add one student") { model.sheet = .newStudent }
+                .buttonStyle(.link)
         }
         .padding(40)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -111,9 +121,19 @@ struct StudentsView: View {
                 }
                 .labelsHidden()
                 Spacer(minLength: 0)
-                Button { model.sheet = .newStudent } label: { Image(systemName: "plus") }
-                    .help("Add a student")
-                    .accessibilityLabel("Add a student")
+                Menu {
+                    Button("Add student…") { model.sheet = .newStudent }
+                    Button("Add class list…") { model.sheet = .classList }
+                } label: {
+                    Image(systemName: "plus")
+                } primaryAction: {
+                    model.sheet = .newStudent
+                }
+                .menuStyle(.borderlessButton)
+                .fixedSize()
+                .help("Add a student. Click the arrow to paste a class list.")
+                .accessibilityLabel("Add student")
+                .accessibilityHint("Menu with Add class list")
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
