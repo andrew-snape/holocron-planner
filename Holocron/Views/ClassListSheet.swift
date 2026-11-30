@@ -56,7 +56,7 @@ struct ClassListSheet: View {
                     .background(Color.fieldBG, in: RoundedRectangle(cornerRadius: Radius.field))
                     .overlay(RoundedRectangle(cornerRadius: Radius.field).stroke(Color.fieldStroke))
                     .accessibilityLabel("Names, one student per line")
-                Text("Paste names from Compass, a spreadsheet or an email, one student per line. \u{201C}Ava Adams\u{201D}, \u{201C}Adams, Ava\u{201D} and \u{201C}ADAMS Ava\u{201D} all work.")
+                Text("Paste names from SIMON, a spreadsheet or an email, one student per line. \u{201C}Ava Adams\u{201D}, \u{201C}Adams, Ava\u{201D} and \u{201C}ADAMS Ava\u{201D} all work.")
                     .font(.label).foregroundStyle(Color.ink2)
                     .fixedSize(horizontal: false, vertical: true)
             }

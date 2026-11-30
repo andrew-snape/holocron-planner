@@ -2,7 +2,7 @@
 
 ## 1.37
 
-- Add a class list: paste the names from Compass, a spreadsheet or an email, check how each was split into first name and surname, then add them all at once. "Ava Adams", "Adams, Ava", "ADAMS Ava" and spreadsheet rows with a heading all work. Names already on the roll are skipped, and Undo takes the whole list back. Find it under File, then Add Class List, or the arrow beside Add student.
+- Add a class list: paste the names from SIMON, a spreadsheet or an email, check how each was split into first name and surname, then add them all at once. "Ava Adams", "Adams, Ava", "ADAMS Ava" and spreadsheet rows with a heading all work. Names already on the roll are skipped, and Undo takes the whole list back. Find it under File, then Add Class List, or the arrow beside Add student.
 
 ## 1.36
 
