@@ -67,16 +67,16 @@ Updates never touch your data, which lives in its own folders.
 
 Everything is stored as CSV files in a folder you choose, by default `iCloud Drive/Holocron/data`. There is no account, no server, and no tracking. The app makes only two network requests: the update check to GitHub and, if you add your town on the Class screen, the weather forecast from Open-Meteo. The town you type is sent once to find it, and after that only its location. The first time you dictate, macOS itself may download its speech model from Apple. Your voice and notes are never sent.
 
-The data is split in two folders:
+Holocron can keep more than one class. Switch from **File, then Class**. The files are split like this:
 
-- **Student folder (private)**: students, notes, assessments, wellbeing, behaviour, reports, photos, your hours log, your to-do list, your settings, and any private subject lessons or Devotion files (`lessonsprivate.csv`).
-- **Planner folder**: the timetable, lessons, terms, units, devotions, quotes, rubrics, subjects and periods. In Settings, then Folders, you can point this at a folder shared with colleagues (for example a shared iCloud Drive folder) so a team can share one planner while keeping student records private. Subjects marked private keep their lessons in the student folder instead, and private Devotion scripts and quotes move there too. Your colleagues' own lessons are never touched.
+- **Class folder (private)**, one for each class: the timetable, one-off changes, lessons, units, Devotion, quotes, rubrics, students, notes, assessments, wellbeing, behaviour, reports, photos, your hours log, your to-do list and your settings. Keep each class in a folder of its own, such as `6AS 2026/Holocron`, so each has its own `Holocron archive`.
+- **School folder**: bell times, subjects, terms and non-teaching days, shared by every class. Holocron sets it up when you add a second class. Until then these files are in the class folder.
 
-If the planner folder is shared, Holocron merges a colleague's changes into yours when it saves, instead of overwriting them. Each merge copies the file into `Holocron archive/Before merge` first.
+If a file changes on disk while Holocron has unsaved changes, it merges them row by row when it saves, instead of overwriting. Each merge copies the file into `Holocron archive/Before merge` first.
 
 Edit a CSV in Numbers or a text editor, then press Shift+Cmd+R to reload. Files are written safely (to a temporary file, then swapped in), a file that cannot be read is never overwritten, and a warning shows if the data folder is not connected.
 
-To begin again, use **Start over** in Settings, then Year End. You can clear just the planner (timetable, lessons, terms, subjects and so on) or everything. The current files are moved into a dated folder in `Holocron archive`, next to the data folder, so nothing is lost. A shared planner folder is only disconnected, never cleared.
+To begin again, use **Start over** in Settings, then Year End. You can clear just the planner (timetable, lessons, terms, subjects and so on) or everything. The current files are moved into a dated folder in `Holocron archive`, next to the data folder, so nothing is lost. Start over clears only the open class. The school folder is never cleared.
 
 **Please check your school's policy** on where student information may be stored before putting any real student data into iCloud Drive or any other service. This repository contains no student data, and the project's `.gitignore` is set up to keep CSV files and photos out of it.
 
@@ -84,9 +84,9 @@ To begin again, use **Start over** in Settings, then Year End. You can clear jus
 
 The repository has [AGENTS.md](AGENTS.md), an orientation manual that AI coding assistants such as Codex, Cursor, Copilot, Gemini and Claude look for, and [CLAUDE.md](CLAUDE.md) with extra rules for Claude Code. Documentation is in the [docs](docs) folder.
 
-Holocron also helps an assistant understand your own files. It writes `README-for-AI.md` into the planner folder and the student folder. The guide describes each file and its columns, and how to edit them safely. The student folder copy begins with a privacy notice. To use it, ask your assistant to read `README-for-AI.md` in your Holocron folder first, then ask it to make the change. Quit Holocron before an assistant edits the files, or follow the checklist in the guide, then press Shift+Cmd+R in Holocron afterwards.
+Holocron also helps an assistant understand your own files. It writes `README-for-AI.md` into each class folder and the school folder. The guide describes each file and its columns, and how to edit them safely. The student folder copy begins with a privacy notice. To use it, ask your assistant to read `README-for-AI.md` in your Holocron folder first, then ask it to make the change. Quit Holocron before an assistant edits the files, or follow the checklist in the guide, then press Shift+Cmd+R in Holocron afterwards.
 
-You can also choose Help, then Copy Guide for AI Assistants, to put the guide on the clipboard. The Describe Holocron action in Shortcuts returns the planner guide, which has no student information.
+You can also choose Help, then Copy Guide for AI Assistants, to put the guide on the clipboard. The Describe Holocron action in Shortcuts returns the school folder guide, which has no student information.
 
 **Please check your school's policy** before giving any AI tool access to the student folder. It holds real student information.
 

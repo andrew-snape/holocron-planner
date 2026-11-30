@@ -94,6 +94,9 @@ extension DataFolder {
         var leftOut: [TableName] = []
         let backup = StartOverPlan.uniqueFolder(in: archiveRoot, named: "Before import " + StartOverPlan.stamp(now, calendar), fm: fm)
 
+        if !oldLayoutTables(fm: fm).isEmpty {
+            problems.append("Your planner folder is still in the older layout. Quit Holocron and run scripts/one-folder.sh --apply first.")
+        }
         let here = [url, plannerURL].compactMap { $0?.standardizedFileURL.path }
         if here.contains(source.standardizedFileURL.path) {
             problems.append("That is the folder Holocron is already using. Choose a different folder.")
@@ -109,7 +112,7 @@ extension DataFolder {
                 }
                 continue
             }
-            if plannerURL != nil && t.isPlanner && !privateTables.contains(t) && !includeSharedPlanner {
+            if plannerURL != nil && t.isSchool && !includeSharedPlanner {
                 leftOut.append(t)
                 continue
             }

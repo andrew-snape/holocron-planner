@@ -271,6 +271,8 @@ struct ClassScreenView: View {
             model.classScreens.insert(screenID); screenFocused = true; wakeBar()
         }
         .onDisappear { model.classScreens.remove(screenID); hideTask?.cancel(); overBar = false }
+        // Another class opened: a popped-out screen would show the wrong roll, so it closes.
+        .onChange(of: model.classEpoch) { if !embedded { dismiss() } }
     }
 
     // MARK: Buttons

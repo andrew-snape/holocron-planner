@@ -25,6 +25,12 @@ enum IntentHost {
         return m
     }
 
+    /// "6AS: " when there is more than one class, so every answer says which class it is about.
+    static var classPrefix: String {
+        guard let m = model, m.classes.count > 1 else { return "" }
+        return m.className + ": "
+    }
+
     /// Siri says student names only when allowed in Settings, and never while the Class screen
     /// is showing on a projector.
     static var mayUseNames: Bool {
@@ -138,7 +144,7 @@ struct WhatsNextIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
-        let answer = try IntentHost.require().db.nowAndNext(date: todayISO(), minutes: nowMinutes())
+        let answer = try IntentHost.classPrefix + IntentHost.require().db.nowAndNext(date: todayISO(), minutes: nowMinutes())
         return .result(value: answer, dialog: "\(answer)")
     }
 }
@@ -149,7 +155,7 @@ struct TodayIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
-        let answer = try IntentHost.require().db.dayOutline(todayISO())
+        let answer = try IntentHost.classPrefix + IntentHost.require().db.dayOutline(todayISO())
         return .result(value: answer, dialog: "\(answer)")
     }
 }
@@ -164,7 +170,7 @@ struct TomorrowIntent: AppIntent {
         // On a Friday or a weekend, tomorrow means Monday.
         var d = addDays(todayISO(), 1)
         while dayIdx(d) >= 5 { d = addDays(d, 1) }
-        let answer = db.dayOutline(d)
+        let answer = IntentHost.classPrefix + db.dayOutline(d)
         return .result(value: answer, dialog: "\(answer)")
     }
 }
@@ -180,7 +186,7 @@ struct WhenIsSubjectIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
-        let answer = try IntentHost.require().db.whenIs(subject.id, from: todayISO(), minutes: nowMinutes())
+        let answer = try IntentHost.classPrefix + IntentHost.require().db.whenIs(subject.id, from: todayISO(), minutes: nowMinutes())
         return .result(value: answer, dialog: "\(answer)")
     }
 }
@@ -199,12 +205,12 @@ struct BirthdaysIntent: AppIntent {
 
 struct DescribeHolocronIntent: AppIntent {
     static let title: LocalizedStringResource = "Describe Holocron"
-    static let description = IntentDescription("Returns a guide to Holocron's planner files for an AI assistant. It holds no student information.")
+    static let description = IntentDescription("Returns a guide to the files every class shares (bell times, subjects, terms and non-teaching days) for an AI assistant. It holds no student information.")
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
         let guide = try IntentHost.require().plannerGuideText()
-        return .result(value: guide, dialog: "Here is the guide to Holocron's planner files. It has no student information.")
+        return .result(value: guide, dialog: "Here is the guide to Holocron's shared school files. It has no student information.")
     }
 }
 
@@ -237,11 +243,12 @@ struct LogNoteIntent: AppIntent {
         let subj = subject?.id ?? (model.db.runsNormally(todayISO()) ? model.nowSubject() : "")
         let what = subj.isEmpty ? "a note" : "a \(subj) note"
         // With the Class screen up, or names switched off, the note itself is not read out either.
-        let ask: IntentDialog = IntentHost.mayUseNames ? "Save \(what) for \(student.name): \(text)?" : "Save \(what) for this student?"
+        let cls = IntentHost.classPrefix
+        let ask: IntentDialog = IntentHost.mayUseNames ? "\(cls)Save \(what) for \(student.name): \(text)?" : "\(cls)Save \(what) for this student?"
         try await requestConfirmation(result: .result(dialog: ask))
         model.db.addLessonNote(students: [student.id], subject: subj, note: text)
         guard model.saveNow(.lessonnotes) else { throw HolocronIntentError.notSaved("lessonnotes") }
-        return .result(dialog: "Saved.")
+        return .result(dialog: model.classes.count > 1 ? "Saved in \(model.className)." : "Saved.")
     }
 }
 

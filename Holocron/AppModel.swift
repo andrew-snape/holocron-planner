@@ -117,6 +117,7 @@ enum ActiveSheet: Identifiable {
     case editWork(id: String)
     case merge
     case groups
+    case addClass
 
     var id: String {
         switch self {
@@ -138,6 +139,7 @@ enum ActiveSheet: Identifiable {
         case .editWork(let i): return "editwork-" + i
         case .merge: return "merge"
         case .groups: return "groups"
+        case .addClass: return "addclass"
         }
     }
 }
@@ -170,6 +172,16 @@ final class AppModel {
     var folderMessage = ""
     var badLoads: Set<String> = []
     var showSetup = false
+
+    // Classes
+    /// The classes on this Mac, in the teacher's order. The open one is the one whose folder is `folder.url`.
+    var classes: [ClassEntry] = []
+    /// Goes up each time a different class opens, so popped-out Class screens close.
+    var classEpoch = 0
+    /// Subjects and periods the open class uses that the shared lists no longer have.
+    var scheduleGaps = ScheduleGaps(subjects: [], periods: [])
+    /// Sheets and tasks that must finish before another class opens, such as an import or a year end.
+    var classHolds: [UUID: String] = [:]
 
     // Toast
     var toast: String? = nil
@@ -247,6 +259,12 @@ final class AppModel {
         let url = saved.map { URL(fileURLWithPath: $0, isDirectory: true) } ?? DataFolder.defaultURL()
         let plannerSaved = UserDefaults.standard.string(forKey: AppModel.plannerKey)
         folder = DataFolder(url: url, plannerURL: plannerSaved.map { URL(fileURLWithPath: $0, isDirectory: true) })
+        // A folder moved since last time (for example by scripts/one-folder.sh --to) takes over the only
+        // class rather than appearing as a second one that points at the old, untouched folder.
+        var savedClasses = ClassList.load()
+        if savedClasses.count == 1, !ClassList.samePath(savedClasses[0].url, url) { savedClasses[0].path = url.path }
+        classes = ClassList.including(url, in: savedClasses)
+        ClassList.save(classes)
         db.persistHandler = { [weak self] names in self?.schedule(names) }
         db.onUndoChange = { [weak self] done in
             guard let self else { return }
@@ -282,22 +300,77 @@ final class AppModel {
         return "The student folder was not found."
     }
 
-    /// Points the planner tables at a different (often shared) folder, or back at the student folder when nil.
-    /// Planner files already in the new folder are kept as they are. Any the new folder does not have yet
-    /// are copied across from where they are now, so you can seed a shared folder with your own planner.
+    /// Sets up the school folder, which every class shares for bell times, subjects, terms and non-teaching
+    /// days, or with nil puts those files back in the open class's folder (only offered with one class).
+    ///
+    /// In this order, so a reload part way through can never make blank files:
+    /// 1. Copy the school files into the new folder and check each copy. Files already there are kept.
+    /// 2. Start using the new folder.
+    /// 3. Move the class folder's own copies into its Holocron archive.
+    /// If step 3 fails, step 2 is undone and the copies made in step 1 are removed. Nothing is deleted.
     @discardableResult
-    func usePlannerFolder(_ url: URL?) -> String {
-        if let u = url, !DataFolder.isDirectory(u) { return "That folder could not be opened." }
-        guard flushOrStop() else { return "Your changes could not be saved, so the planner folder was not changed." }
-        var next = folder
-        next.plannerURL = url
-        let (copied, kept) = copyMissingFiles(TableName.allCases.filter { $0.isPlanner }, from: folder, to: next)
-        folder = next
-        if let u = url { UserDefaults.standard.set(u.path, forKey: AppModel.plannerKey) }
-        else { UserDefaults.standard.removeObject(forKey: AppModel.plannerKey) }
+    func useSchoolFolder(_ url: URL?) -> String {
+        let old = folder.oldLayoutTables()
+        guard old.isEmpty else {
+            return "Your planner folder still holds \(old.map { $0.rawValue + ".csv" }.joined(separator: ", ")). Quit Holocron and run scripts/one-folder.sh --apply first. Nothing was changed."
+        }
+        guard flushForSwitch() else { return "Your changes are still being saved, so the school folder was not changed. Try again in a moment." }
+        guard let url else {
+            guard classes.count <= 1 else { return "Your classes share the school folder, so it stays connected." }
+            guard let school = folder.plannerURL else { return "There is no school folder." }
+            // Copied back and checked, keeping any the class folder already has.
+            let copied: SchoolFolder.Copied
+            switch SchoolFolder.copyIn(from: school, to: folder.url) {
+            case .success(let c): copied = c
+            case .failure(.waiting(let n)): return "\(n) is still downloading from iCloud. Try again in a moment. Nothing was changed."
+            case .failure(.unreadable(let n)): return "\(n) could not be read, so nothing was changed."
+            case .failure(.copyFailed(let n)), .failure(.moveFailed(let n)): return "\(n) could not be copied, so nothing was changed."
+            }
+            folder.plannerURL = nil
+            UserDefaults.standard.removeObject(forKey: AppModel.plannerKey)
+            loadAll()
+            return "Bell times, subjects, terms and non-teaching days are back in the class folder. \(copied.created.count) file\(copied.created.count == 1 ? "" : "s") copied, \(copied.kept.count) already there were kept. The school folder was left as it was."
+        }
+        if let c = classes.first(where: { ClassList.samePath($0.url, url) || url.standardizedFileURL.path.hasPrefix($0.url.standardizedFileURL.path + "/") }) {
+            return "That folder is part of \(c.name). Choose or make a folder of its own, beside your class folders."
+        }
+        if let p = folder.plannerURL, ClassList.samePath(p, url) { return "That is already the school folder." }
+        guard DataFolder.isDirectory(url) || DataFolder.isDirectory(url.deletingLastPathComponent()) else {
+            return "That folder could not be found. Check that iCloud Drive or the disk is available."
+        }
+        if !DataFolder(url: folder.url, plannerURL: url).oldLayoutTables().isEmpty {
+            return "That folder still holds the old planner files, such as the timetable and lessons. Choose or make an empty folder for the school folder."
+        }
+        let source = folder.plannerURL ?? folder.url
+        let copied: SchoolFolder.Copied
+        switch SchoolFolder.copyIn(from: source, to: url) {
+        case .success(let c): copied = c
+        case .failure(.waiting(let n)): return "\(n) is still downloading from iCloud. Try again in a moment. Nothing was changed."
+        case .failure(.unreadable(let n)): return "\(n) could not be read, so nothing was changed."
+        case .failure(.copyFailed(let n)): return "\(n) could not be copied, so nothing was changed."
+        case .failure(.moveFailed(let n)): return "\(n) could not be moved, so nothing was changed."
+        }
+        let before = folder
+        folder.plannerURL = url
+        UserDefaults.standard.set(url.path, forKey: AppModel.plannerKey)
+        var archived: URL? = nil
+        if folder.plannerURL != nil, before.plannerURL == nil {
+            switch SchoolFolder.moveClassCopies(in: folder.url, archiveRoot: folder.archiveRoot) {
+            case .success(let dir): archived = dir
+            case .failure:
+                folder = before
+                UserDefaults.standard.removeObject(forKey: AppModel.plannerKey)
+                SchoolFolder.removeCopies(copied)
+                loadAll()
+                return "The class folder's copies could not be moved into Holocron archive, so nothing was changed."
+            }
+        }
         loadAll()
-        if url == nil { return "Planner files are back in the student folder" }
-        return "Planner folder connected. \(copied) file\(copied == 1 ? "" : "s") copied in, \(kept) already there were kept."
+        var msg = "School folder ready. \(copied.created.count) file\(copied.created.count == 1 ? "" : "s") copied in"
+        if !copied.kept.isEmpty { msg += ", \(copied.kept.count) already there were kept" }
+        msg += "."
+        if archived != nil { msg += " The class folder's own copies are in Holocron archive." }
+        return msg
     }
 
     /// Copies each table's file to where `to` keeps it, unless something is already there. Returns how many
@@ -345,6 +418,13 @@ final class AppModel {
         }
         db.renameSubject(from: old, to: new)
         pending.insert(.lessons)
+        // Other classes are never changed while closed. Say which ones will ask about the old name.
+        if folder.plannerURL != nil {
+            let using = ScheduleGaps.classesUsing(subject: old, in: otherClasses)
+            if !using.isEmpty {
+                showToast("\(using.joined(separator: " and ")) also use\(using.count == 1 ? "s" : "") \(old). You will be asked to match it when you next open \(using.count == 1 ? "it" : "them").")
+            }
+        }
     }
 
     func useFolder(_ url: URL, createIfNeeded: Bool) {
@@ -355,16 +435,220 @@ final class AppModel {
             folderOK = false
             return
         }
-        guard flushOrStop() else {
-            showToast("Your changes could not be saved, so the folder was not changed")
+        guard flushForSwitch() else {
+            showToast("Your changes are still being saved, so the folder was not changed. Try again in a moment.")
             return
         }
+        // Choosing a folder that is not a class yet moves the open class to it. One that is already a class opens it.
+        if !classes.contains(where: { ClassList.samePath($0.url, url) }) {
+            if let i = classes.firstIndex(where: { ClassList.samePath($0.url, folder.url) }) {
+                classes[i].path = url.path
+            } else {
+                classes = ClassList.including(url, in: classes)
+            }
+            ClassList.save(classes)
+        }
+        let changing = !ClassList.samePath(f.url, folder.url)
+        if changing { forgetClassState() }
         folder = f
         UserDefaults.standard.set(url.path, forKey: AppModel.folderKey)
         imageCache.removeAll()
         noPhoto.removeAll()
         loadAll()
         showSetup = !folderOK
+    }
+
+    // MARK: Classes
+
+    var openClass: ClassEntry? { classes.first { ClassList.samePath($0.url, folder.url) } }
+    var className: String { openClass?.name ?? ClassList.defaultName(for: folder.url) }
+    var otherClasses: [ClassEntry] { classes.filter { !ClassList.samePath($0.url, folder.url) } }
+    func isOpen(_ c: ClassEntry) -> Bool { ClassList.samePath(c.url, folder.url) }
+
+    /// Why another class cannot open right now, or nil when it can.
+    var switchBlocker: String? {
+        if sheet != nil || showSetup { return "Close the open sheet first." }
+        if let h = classHolds.values.sorted().first { return "Finish \(h) first." }
+        if !mergeConflicts.isEmpty { return "Answer the questions about changed files first." }
+        if saveProblem != nil { return "Some changes have not been saved yet." }
+        return nil
+    }
+
+    /// Saves everything, forgets the open class, then opens another. The school folder stays connected.
+    func switchClass(to c: ClassEntry, retried: Bool = false) {
+        guard !isOpen(c) else { return }
+        if let why = switchBlocker { showToast("\(c.name) was not opened. \(why)"); return }
+        guard DataFolder.isDirectory(c.url) else {
+            showToast("\(c.name)'s folder could not be found. Check it in Settings, then Folders.")
+            return
+        }
+        // The school folder must be there. A missing one is never made again here, because it would fill with blanks.
+        if let school = folder.plannerURL, !DataFolder.isDirectory(school) {
+            showToast("The school folder could not be found, so \(c.name) was not opened. Check it in Settings, then Folders.")
+            return
+        }
+        guard flushForSwitch() else {
+            // A save that has just finished reports back on the next turn of the main queue. Wait for it once.
+            if !retried, pending.isEmpty {
+                DispatchQueue.main.async { [weak self] in self?.switchClass(to: c, retried: true) }
+                return
+            }
+            showToast("Your changes are still being saved, so \(c.name) was not opened. Try again in a moment.")
+            return
+        }
+        // Any school file the school folder does not have yet is copied in from this class first, and checked.
+        // If that cannot be done, the class does not open, so nothing is replaced by starter rows.
+        if let school = folder.plannerURL, folder.oldLayoutTables().isEmpty {
+            switch SchoolFolder.copyIn(from: c.url, to: school) {
+            case .success: break
+            case .failure(.waiting(let n)): showToast("\(n) is still downloading from iCloud, so \(c.name) was not opened. Try again in a moment."); return
+            case .failure(.unreadable(let n)): showToast("\(n) could not be read, so \(c.name) was not opened."); return
+            case .failure(.copyFailed(let n)), .failure(.moveFailed(let n)): showToast("\(n) could not be copied to the school folder, so \(c.name) was not opened."); return
+            }
+        }
+        forgetClassState()
+        folder = DataFolder(url: c.url, plannerURL: folder.plannerURL)
+        UserDefaults.standard.set(c.path, forKey: AppModel.folderKey)
+        // The class folder's own copies of the school files go into its archive, so they cannot be
+        // mistaken for the shared ones. Only ever for the class that is open.
+        var note = ""
+        if folder.plannerURL != nil, folder.oldLayoutTables().isEmpty,
+           case .success(let dir?) = SchoolFolder.moveClassCopies(in: folder.url, archiveRoot: folder.archiveRoot) {
+            note = " Its own bell times and subjects were moved into \(dir.lastPathComponent) in Holocron archive."
+        }
+        loadAll()
+        showToast(folderOK ? "Opened \(c.name).\(note)" : "Opened \(c.name). Some files could not be read.")
+    }
+
+    /// Clears everything held in memory for the open class, before another opens. Every table is
+    /// emptied first, so a file that cannot be read in the next class shows nothing rather than the
+    /// last class's rows. Loading never schedules a save, and unreadable files are never written.
+    private func forgetClassState() {
+        for t in TableName.allCases { db.load(t, header: t.header, rows: []) }
+        db.clearUndo()
+        baseRows.removeAll()
+        copyMarks.removeAll()
+        conflictCopies.removeAll()
+        fileSigs.removeAll()
+        memo.clear()
+        mergeConflicts.removeAll()
+        mergeHeld.removeAll()
+        mergeBlocked.removeAll()
+        hiddenShared = []
+        hiddenPrivate = []
+        privacySnapshot = ""
+        migratedFolder = nil
+        warnedNewer = false
+        imageCache.removeAll()
+        noPhoto.removeAll()
+        photoVersion += 1
+        selectedStudent = nil
+        termKey = ""
+        termSubject = ""
+        lastLessonSubject = ""
+        quoteKey = nil
+        devotionDate = nil
+        weekFilter = ""
+        scheduleGaps = ScheduleGaps(subjects: [], periods: [])
+        // Warmed model sessions hold student text. None of it may follow into another class.
+        WarmSessions.discard(prefix: "")
+        classEpoch += 1
+    }
+
+    /// Adds a class. A new folder is made and can start with a copy of the open class's timetable.
+    /// Returns a message when it could not be added. Classes share the school folder, so it must exist first.
+    func addClass(name: String, url: URL, isNew: Bool, copyTimetable: Bool) -> String? {
+        let clean = name.trimmed
+        if let p = ClassList.problemAdding(url, name: clean, to: classes, school: folder.plannerURL) { return p }
+        guard folder.plannerURL != nil else { return "Set up the school folder first, so the classes can share bell times and subjects." }
+        let fm = FileManager.default
+        if isNew {
+            let hasFiles = ((try? fm.contentsOfDirectory(atPath: url.path)) ?? []).contains { $0.hasSuffix(".csv") || $0.hasSuffix(".csv.icloud") }
+            if hasFiles { return "That folder already has Holocron files. Choose Use a folder I already have instead." }
+            do {
+                try DataFolder(url: url).ensureExists()
+            } catch {
+                return "The folder could not be made. Check that iCloud Drive is available."
+            }
+            if copyTimetable {
+                guard flushOrStop() else { return "Your changes could not be saved, so the class was not added." }
+                let src = folder.fileURL(.timetable)
+                let dst = url.appendingPathComponent(TableName.timetable.rawValue + ".csv")
+                if fm.fileExists(atPath: src.path), !fm.fileExists(atPath: dst.path) {
+                    do { try fm.copyItem(at: src, to: dst) } catch { return "The timetable could not be copied. The new folder was left empty." }
+                    guard ArchivePlan.sameSize(src, dst, fm) else {
+                        try? fm.removeItem(at: dst)
+                        return "The timetable could not be copied. The new folder was left empty."
+                    }
+                }
+            }
+        } else {
+            guard DataFolder.isDirectory(url) else { return "That folder could not be found." }
+            let names = Set((try? fm.contentsOfDirectory(atPath: url.path)) ?? [])
+            let known = TableName.allCases.contains { names.contains($0.rawValue + ".csv") || names.contains("." + $0.rawValue + ".csv.icloud") }
+            guard known else { return "That folder has no Holocron files. Choose the folder that holds the class's CSV files, or choose Make a new folder." }
+        }
+        classes.append(ClassEntry(name: clean, path: url.path))
+        ClassList.save(classes)
+        return nil
+    }
+
+    func renameClass(_ c: ClassEntry, to name: String) -> String? {
+        let clean = name.trimmed
+        guard !clean.isEmpty else { return "Give the class a name." }
+        if classes.contains(where: { $0.id != c.id && $0.name.lowercased() == clean.lowercased() }) { return "There is already a class called \(clean)." }
+        guard let i = classes.firstIndex(where: { $0.id == c.id }) else { return nil }
+        classes[i].name = clean
+        ClassList.save(classes)
+        return nil
+    }
+
+    func moveClass(_ c: ClassEntry, by step: Int) {
+        guard let i = classes.firstIndex(where: { $0.id == c.id }), classes.indices.contains(i + step) else { return }
+        classes.swapAt(i, i + step)
+        ClassList.save(classes)
+    }
+
+    /// Takes a class off the list. Its folder and files are not touched. The open class cannot be removed.
+    func removeClass(_ c: ClassEntry) {
+        guard !isOpen(c) else { return }
+        classes.removeAll { $0.id == c.id }
+        ClassList.save(classes)
+    }
+
+    // MARK: Subjects and periods no longer in the shared lists
+
+    private static let gapsLeftKey = "schedule_gaps_left"
+
+    private func refreshScheduleGaps() {
+        guard folder.plannerURL != nil, badLoads.isEmpty else { scheduleGaps = ScheduleGaps(subjects: [], periods: []); return }
+        var g = ScheduleGaps.find(subjects: Set(db.subjects.map { $0.subject }), periods: Set(db.periods.map { $0.period }),
+                                  timetable: db.rows(.timetable), dayplan: db.rows(.dayplan), lessons: db.rows(.lessons))
+        let left = Set((db.setting(AppModel.gapsLeftKey) ?? "").split(separator: "\n").map(String.init))
+        g.subjects.removeAll { left.contains($0) }
+        g.periods.removeAll { left.contains("#\($0)") }
+        scheduleGaps = g
+    }
+
+    /// Renames a subject this class uses, which the shared list no longer has, to one that it does.
+    func matchGap(_ old: String, to new: String) {
+        let touched: [TableName] = [.timetable, .dayplan, .lessons, .lessonsprivate, .assessments, .lessonnotes, .reportjudge]
+        guard touched.allSatisfy({ canWrite($0) }) else { showToast("These files cannot be changed right now."); return }
+        for i in hiddenShared.indices where hiddenShared[i].s("subject") == old { hiddenShared[i]["subject"] = new }
+        for i in hiddenPrivate.indices where hiddenPrivate[i].s("subject") == old { hiddenPrivate[i]["subject"] = new }
+        db.renameSubject(from: old, to: new)
+        pending.insert(.lessons)
+        scheduleGaps.subjects.removeAll { $0 == old }
+        showToast("\(old) is now \(new) in \(className)")
+    }
+
+    /// Keeps the rows as they are and stops asking about these names in this class.
+    func leaveGaps() {
+        var left = Set((db.setting(AppModel.gapsLeftKey) ?? "").split(separator: "\n").map(String.init))
+        left.formUnion(scheduleGaps.subjects)
+        left.formUnion(scheduleGaps.periods.map { "#\($0)" })
+        db.setSetting(AppModel.gapsLeftKey, left.sorted().joined(separator: "\n"))
+        scheduleGaps = ScheduleGaps(subjects: [], periods: [])
     }
 
     /// Reads the CSVs. A file that does not exist yet is created blank; one that cannot be read is
@@ -381,6 +665,16 @@ final class AppModel {
             mergeConflicts.removeAll()
             mergeHeld.removeAll()
             mergeBlocked.removeAll()
+        }
+        // A folder from before classes keeps its timetable and lessons in the planner folder. This version
+        // would look for them in the class folder and make blank ones, so nothing is read or written.
+        let oldLayout = folder.oldLayoutTables()
+        if !oldLayout.isEmpty {
+            for t in TableName.allCases { badLoads.insert(t.rawValue) }
+            folderOK = false
+            folderMessage = "Your planner folder still holds \(oldLayout.map { $0.rawValue + ".csv" }.joined(separator: ", ")). Nothing was read or changed. Quit Holocron, run scripts/one-folder.sh --apply, then open Holocron again."
+            scheduleGaps = ScheduleGaps(subjects: [], periods: [])
+            return
         }
         var messages: [String] = []
         let folderThere = folder.exists()
@@ -431,6 +725,7 @@ final class AppModel {
         else { folderMessage = messages.isEmpty ? "" : messages.joined(separator: ". ") }
         if !db.termsSorted.isEmpty && termKey.isEmpty { termKey = termDefault() }
         refreshSiriVocabulary()
+        refreshScheduleGaps()
 
         if folderThere { writeAIGuides() }
         if folderThere { migrateSchemaIfNeeded() }
@@ -660,9 +955,16 @@ final class AppModel {
             let r = writeQueue.sync(execute: work)
             saveFinished(r, mine: mineRows, quiet: quiet)
         } else {
+            let epoch = classEpoch
             writeQueue.async { [weak self] in
                 let r = work()
-                DispatchQueue.main.async { [weak self] in self?.saveFinished(r, mine: mineRows, quiet: quiet) }
+                DispatchQueue.main.async { [weak self] in
+                    guard let self else { return }
+                    // A save that finishes after another class opened belongs to the old class. Its rows and
+                    // signatures must never reach the new one. Switching waits for saves, so this is a backstop.
+                    guard epoch == self.classEpoch else { self.inFlight -= 1; return }
+                    self.saveFinished(r, mine: mineRows, quiet: quiet)
+                }
             }
         }
     }
@@ -722,8 +1024,8 @@ final class AppModel {
             }
         }
         if !addedFromFolder.isEmpty, !newConflicts {
-            let planner = addedFromFolder.contains { $0.isPlanner && folder.plannerURL != nil }
-            showToast(planner ? "Added changes from the shared folder." : "Added changes made outside Holocron.")
+            let planner = addedFromFolder.contains { $0.isSchool && folder.plannerURL != nil }
+            showToast(planner ? "Added changes from the school folder." : "Added changes made outside Holocron.")
         }
         if newConflicts {
             showToast("You and the shared folder changed the same thing. Choose which to keep.")
@@ -1033,6 +1335,13 @@ final class AppModel {
         return pending.isEmpty
     }
 
+    /// For changing class or folder: saves now, and is true only when nothing is waiting and no save's
+    /// result is still on its way back, so a save that failed can never be forgotten by the change.
+    func flushForSwitch() -> Bool {
+        flushNow(wait: true)
+        return pending.isEmpty && inFlight == 0
+    }
+
     /// Call on the main thread before running `plan.carryOut()` off it, so pending edits are on disk.
     func prepareImport() { flushNow(wait: true) }
 
@@ -1150,17 +1459,20 @@ final class AppModel {
     // MARK: Start over
 
     enum StartOverOutcome {
-        case done(archive: URL?, disconnectedShared: Bool)
+        case done(archive: URL?, keptSchool: Bool)
         case failed(String)
     }
 
-    /// Clears Holocron so it begins again with the starter day and subjects. The current files are
-    /// moved into a dated folder in "Holocron archive" beside the data folder, never deleted. A
-    /// separate (often shared) planner folder is only disconnected, so colleagues keep their planner.
+    /// Clears the open class so it begins again with the starter day and subjects. The current files are
+    /// moved into a dated folder in "Holocron archive" beside the class folder, never deleted. The school
+    /// folder is shared by every class, so it is left exactly as it is.
     func startOver(_ scope: StartOverScope) -> StartOverOutcome {
         guard flushOrStop() else { return .failed("Your changes could not be saved, so nothing was changed.") }
         guard folder.exists() else {
             return .failed("The data folder could not be found, so nothing was changed.")
+        }
+        guard folder.oldLayoutTables().isEmpty else {
+            return .failed("Your planner folder is still in the older layout. Quit Holocron and run scripts/one-folder.sh --apply first. Nothing was changed.")
         }
         let plan = folder.startOverPlan(scope)
         switch plan.carryOut() {
@@ -1170,10 +1482,6 @@ final class AppModel {
             return .failed("\(name) could not be moved, so everything was left as it was. Close any other app that has it open, then try again.")
         case .success:
             break
-        }
-        if plan.disconnectsSharedPlanner {
-            folder.plannerURL = nil
-            UserDefaults.standard.removeObject(forKey: AppModel.plannerKey)
         }
         try? folder.ensureExists()
         if scope == .everything {
@@ -1191,7 +1499,7 @@ final class AppModel {
         lastLessonSubject = ""
         lastQuickKind = .lesson
         loadAll()
-        return .done(archive: plan.moves.isEmpty ? nil : plan.archive, disconnectedShared: plan.disconnectsSharedPlanner)
+        return .done(archive: plan.moves.isEmpty ? nil : plan.archive, keptSchool: plan.keepsSchoolFolder)
     }
 
     // MARK: Helpers used by several screens

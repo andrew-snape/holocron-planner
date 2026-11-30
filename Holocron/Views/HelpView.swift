@@ -90,9 +90,9 @@ struct HelpCommands: Commands {
                 Button("Open Data Folder") { HelpActions.open(model.folder.url) }
                     .disabled(!model.folder.studentExists)
             } else {
-                Button("Open Student Folder") { HelpActions.open(model.folder.url) }
+                Button("Open Class Folder") { HelpActions.open(model.folder.url) }
                     .disabled(!model.folder.studentExists)
-                Button("Open Planner Folder") {
+                Button("Open School Folder") {
                     if let p = model.folder.plannerURL { HelpActions.open(p) }
                 }
                 .disabled(!model.folder.plannerExists)
@@ -314,15 +314,15 @@ struct HelpKeyRow: View {
 }
 
 /// Open Data Folder buttons, shown at the bottom of the Help sidebar on every page.
-/// With a separate planner folder there is one button for each folder.
+/// With a school folder there is one button for each folder.
 struct HelpOpenFolderButtons: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
         VStack(spacing: 6) {
             if let planner = model.folder.plannerURL {
-                button("Open Student Folder", url: model.folder.url)
-                button("Open Planner Folder", url: planner)
+                button("Open Class Folder", url: model.folder.url)
+                button("Open School Folder", url: planner)
             } else {
                 button("Open Data Folder", url: model.folder.url)
             }

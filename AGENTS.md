@@ -10,7 +10,7 @@ Holocron in five lines:
 
 - A native macOS 26 SwiftUI classroom planner for a Year 6 primary school teacher in Victoria, Australia.
 - It keeps a fortnightly A/B timetable, lesson plans, student notes, results, report drafts and teaching hours.
-- All data is plain CSV in two folders: a planner folder (can be shared with colleagues) and a private student folder.
+- All data is plain CSV: one private folder per class, plus a school folder (bell times, subjects, terms, non-teaching days) that the teacher's classes share. One class is open at a time, switched from File, then Class.
 - About 16,000 lines of Swift (15,971 at time of writing), no dependencies, no test target, Apple silicon only (`ARCHS = arm64`, `MACOSX_DEPLOYMENT_TARGET = 26.0`).
 - Everything runs on the Mac. Apple Intelligence features use the on-device model. The only network requests are the update check to GitHub Releases and, when the teacher adds a town, the Class screen weather forecast (Open-Meteo, town coordinates only, no student data).
 
@@ -44,7 +44,7 @@ If you change a column, allowed value, id rule or file folder in the app, update
 ## 2. Who uses it and why
 
 - **One teacher** owns the project and uses it daily: a Year 6 class teacher at a primary school in Victoria. The class name defaults to `6AS` (`Database.defaultClassName`) and is editable in Settings. The code is public (MIT), shared in case it helps other teachers.
-- **Colleagues** may share the planner folder (timetable, lessons, terms, units) through a shared iCloud Drive folder. They never see student records.
+- **More than one class.** The teacher can run two classes. They share bell times and subjects through the school folder; each has its own timetable, lessons and students. Sharing with colleagues is handled outside the app.
 - **The classroom**: the teacher plans a fortnight at a time, projects the Class screen to students, logs notes quickly during lessons, and writes semester reports. A relief teacher sometimes needs the day's plan pasted into the school LMS.
 
 Priorities, in order of how hard to break them:
@@ -181,47 +181,48 @@ Detail is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). This is the mental mo
 6. **Edits.** A view calls a `Database` method (for example `setSummary`). It changes rows with `append`, `update`, `remove` or `setRows`, then calls `touch(.table)`.
 7. **Save.** `touch` calls `AppModel.schedule`, which waits 0.18 seconds and calls `flushNow`. `flushNow` skips tables in `badLoads`, builds one write job per table, and writes on a serial background queue (`au.holocron.save`) with `Data.write(to:options: .atomic)`. Lessons are written to two files (shared and private). Quit, folder switch, import and Siri use `flushNow(wait: true)`.
 8. **Reload.** When the app becomes active, `reloadIfIdle` re-reads only files whose modified time and size changed (`DataFolder.signature`). Shift+Cmd+R (`reloadFromFolder`) forces a full reload. There are no lock files.
-9. **Privacy routing.** `DataFolder.root(for:)` is the only place that decides a table's folder. Planner tables go to the planner folder unless in `privateTables` (Devotion and quotes when `private_devotion,on`). Everything else, including `settings.csv`, `todo.csv`, `dottl.csv` and photos, goes to the student folder. Private subjects use `lessonsprivate.csv`.
-10. **Schedule resolution.** For a date and period, `plannedSubject(date, period)` returns the `dayplan.csv` row if one exists, otherwise the `timetable.csv` row for that date's week letter, day (0 Monday to 4 Friday) and period. The week letter comes from `terms.csv` (`termOf`, `termWeek`, `weekLetter`). `nonteaching.csv` and `dayoverrides.csv` decide whether the day runs (`isSchoolDay`, `runsNormally`). Hours, bumping, Siri answers and Copy lessons all use those checks.
-11. **Updater.** `Updater` (in `Views/Updater.swift`) checks `api.github.com/repos/andrew-snape/holocron-planner/releases/latest` at launch and on focus, at most every six hours. `defaultRepo` is a constant. `ReleasePick` (in `Core/Updates.swift`) only accepts a release that is newer, has a Holocron zip and a `.sha256` file, with downloads under `https://github.com/<repo>/releases/download/`. `install` refuses a copy running from DerivedData, compares SHA-256, unzips with `ditto`, checks bundle id, version and `codesign --verify --deep --strict`, saves everything, then a shell script swaps the app and rolls back on failure.
-12. **Apple Intelligence.** `Intelligence.status` reads `SystemLanguageModel.default.availability`. `Intelligence.can(feature, db)` is true when the model is ready and the feature is not off (`AIFeature`: dictation, drafts, columns, lessonDraft, noteTags; settings keys `ai_dictation`, `ai_drafts`, `ai_columns`, `ai_lessonDraft`, `ai_noteTags`). Features: dictated notes (`Dictation`, `NoteSorter`), report comments and learning intentions (`CommentDrafter`, `DotPointDrafter`, `IntentDrafter`), import column suggestions (`ColumnSuggest`), Draft lesson… in the lesson editor (`LessonDrafter`, `LessonDraftArea`), and Suggest subject and kind on typed notes (`NoteTagger`, `NoteSuggestBar`). Drafts appear in a `DraftBox` (or the lesson draft preview); nothing reaches a CSV until the teacher chooses Use. Two helpers need no Apple Intelligence: `TodoParse` works out a to-do and its due date from plain words in code (the to-do box on Today, and the Add a To-Do intent in `strict` mode, which only takes a date that is safe without asking), and `TextScan` reads a photo, scan or PDF with Vision (`Scan text…` on `NoteBox(scannable: true)`, file choice only; the picture is never kept and nothing is sent). **Warm-up:** the places that draft call `prewarm` when they open (`CommentDrafter`, `DotPointDrafter`, `IntentDrafter`, `NoteSorter`, `ColumnSuggest`), which builds a session and loads the model through `Intelligence.prewarm`. The session is held in `WarmSessions` (Intelligence.swift) and used once, only if its instructions and `warmFingerprint` (the facts and the roll) still match, compared as SHA256 digests. Entries expire after 180 seconds, at most six are held, and the screen discards its own on `onDisappear` (`WarmSessions.discard`), because a warmed session holds student text. Nothing is written to disk.
-13. **App Intents.** `Intents/HolocronIntents.swift` defines 11 intents and two entities (`StudentEntity`, `SubjectEntity`). `HolocronShortcuts.swift` lists the Siri phrases for 10 of them (the Describe Holocron intent has no phrase). `SiriAnswers.swift` works out spoken answers. `IntentHost.require()` throws when the folder is missing and `require(writing:)` when the table could not be read. Names are only used when `siri_names` is on and no Class screen is open. Birthdays, Log a Note and Copy Today need an unlocked Mac.
-14. **AI guide writer.** After each load, `AppModel.writeAIGuides` calls `DataFolder.writeAIGuides`, which makes the Markdown and hands it to `AIGuideWriter` on a background queue. It writes atomically and only when the text changed. It skips an unreadable guide and never replaces one written by a newer Holocron version.
+9. **Folder routing.** `DataFolder.root(for:)` is the only place that decides a table's folder. School tables (`isSchool`: subjects, periods, terms, non-teaching days) go to the school folder when there is one. Everything else, including the timetable, lessons, `settings.csv`, `todo.csv`, `dottl.csv` and photos, goes to the open class's folder. `lessonsprivate.csv` is still merged if it exists.
+10. **Switching class.** `AppModel.switchClass` refuses while a sheet, a `holdsClass` sheet, merge questions or a failed save are open, saves with `flushOrStop`, then `forgetClassState` empties every table, undo, merge state, caches and warmed sessions before `loadAll`, so an unreadable file in the next class shows nothing rather than the last class's rows. Popped-out Class screens close on `classEpoch`.
+11. **Schedule resolution.** For a date and period, `plannedSubject(date, period)` returns the `dayplan.csv` row if one exists, otherwise the `timetable.csv` row for that date's week letter, day (0 Monday to 4 Friday) and period. The week letter comes from `terms.csv` (`termOf`, `termWeek`, `weekLetter`). `nonteaching.csv` and `dayoverrides.csv` decide whether the day runs (`isSchoolDay`, `runsNormally`). Hours, bumping, Siri answers and Copy lessons all use those checks.
+12. **Updater.** `Updater` (in `Views/Updater.swift`) checks `api.github.com/repos/andrew-snape/holocron-planner/releases/latest` at launch and on focus, at most every six hours. `defaultRepo` is a constant. `ReleasePick` (in `Core/Updates.swift`) only accepts a release that is newer, has a Holocron zip and a `.sha256` file, with downloads under `https://github.com/<repo>/releases/download/`. `install` refuses a copy running from DerivedData, compares SHA-256, unzips with `ditto`, checks bundle id, version and `codesign --verify --deep --strict`, saves everything, then a shell script swaps the app and rolls back on failure.
+13. **Apple Intelligence.** `Intelligence.status` reads `SystemLanguageModel.default.availability`. `Intelligence.can(feature, db)` is true when the model is ready and the feature is not off (`AIFeature`: dictation, drafts, columns, lessonDraft, noteTags; settings keys `ai_dictation`, `ai_drafts`, `ai_columns`, `ai_lessonDraft`, `ai_noteTags`). Features: dictated notes (`Dictation`, `NoteSorter`), report comments and learning intentions (`CommentDrafter`, `DotPointDrafter`, `IntentDrafter`), import column suggestions (`ColumnSuggest`), Draft lesson… in the lesson editor (`LessonDrafter`, `LessonDraftArea`), and Suggest subject and kind on typed notes (`NoteTagger`, `NoteSuggestBar`). Drafts appear in a `DraftBox` (or the lesson draft preview); nothing reaches a CSV until the teacher chooses Use. Two helpers need no Apple Intelligence: `TodoParse` works out a to-do and its due date from plain words in code (the to-do box on Today, and the Add a To-Do intent in `strict` mode, which only takes a date that is safe without asking), and `TextScan` reads a photo, scan or PDF with Vision (`Scan text…` on `NoteBox(scannable: true)`, file choice only; the picture is never kept and nothing is sent). **Warm-up:** the places that draft call `prewarm` when they open (`CommentDrafter`, `DotPointDrafter`, `IntentDrafter`, `NoteSorter`, `ColumnSuggest`), which builds a session and loads the model through `Intelligence.prewarm`. The session is held in `WarmSessions` (Intelligence.swift) and used once, only if its instructions and `warmFingerprint` (the facts and the roll) still match, compared as SHA256 digests. Entries expire after 180 seconds, at most six are held, and the screen discards its own on `onDisappear` (`WarmSessions.discard`), because a warmed session holds student text. Nothing is written to disk.
+14. **App Intents.** `Intents/HolocronIntents.swift` defines 11 intents and two entities (`StudentEntity`, `SubjectEntity`). `HolocronShortcuts.swift` lists the Siri phrases for 10 of them (the Describe Holocron intent has no phrase). `SiriAnswers.swift` works out spoken answers. `IntentHost.require()` throws when the folder is missing and `require(writing:)` when the table could not be read. Names are only used when `siri_names` is on and no Class screen is open. Birthdays, Log a Note and Copy Today need an unlocked Mac.
+15. **AI guide writer.** After each load, `AppModel.writeAIGuides` calls `DataFolder.writeAIGuides`, which makes the Markdown and hands it to `AIGuideWriter` on a background queue. It writes atomically and only when the text changed. It skips an unreadable guide and never replaces one written by a newer Holocron version.
 
 Windows: main `WindowGroup` with `RootView` (sidebar plus `DetailRouter`), a Class screen `WindowGroup` (one per lesson), `Settings` (a sidebar with search and eight panes in three groups: General, Timetable and Calendar; Apple Intelligence; Folders, Privacy, Year End and Updates; minimum 720 by 500), and a Help `Window`.
 
 ## 6. Data model at a glance
 
-Source of truth: `TableName` and `TableName.header` in [Schema.swift](Holocron/Core/Schema.swift). 26 cases, 12 of them planner tables. Full columns, meanings and relationships are in [docs/DATA.md](docs/DATA.md).
+Source of truth: `TableName` and `TableName.header` in [Schema.swift](Holocron/Core/Schema.swift). 26 cases, 12 of them planner tables, 4 of those shared through the school folder (`isSchool`). Full columns, meanings and relationships are in [docs/DATA.md](docs/DATA.md).
 
 | File | Folder | Key columns | Purpose |
 |---|---|---|---|
-| `subjects.csv` | planner | `subject`, `kind`, `colour` | Subjects. `kind` is `teach`, `release` or `dottl`. The name is the key everywhere. |
-| `periods.csv` | planner | `period`, `start`, `end` | Bell times. |
-| `timetable.csv` | planner | `week`, `day`, `period`, `subject` | The A/B template. |
-| `dayplan.csv` | planner | `date`, `period`, `subject` | One-off change for one slot. |
-| `lessons.csv` | planner | `date`, `period`, `subject`, `summary`, `li`, `sc` | Lesson plan for a date and period. |
-| `rubrics.csv` | planner | `rubric`, `element`, `level` | Marking descriptors. |
-| `terms.csv` | planner | `year`, `term`, `start`, `end` | Term dates. They drive weeks and school days. |
-| `nonteaching.csv` | planner | `date`, `label` | Whole days off. |
-| `dayoverrides.csv` | planner | `date`, `type`, `note` | Camps, carnivals, excursions. |
-| `devotion.csv` | planner (can be private) | `date`, `theme`, `scripture` | Devotion and Circle Time scripts. |
-| `quotes.csv` | planner (can be private) | `date`, `quote`, `artist` | Quote card on Today. |
-| `units.csv` | planner | `id`, `title`, `theme`, `start`, `end` | Units of inquiry. |
-| `students.csv` | student | `id`, `first`, `surname`, `ilp` | The roll, with private details. |
-| `assessments.csv` | student | `id`, `student_id`, `subject`, `task`, `result` | Results. |
-| `plannotes.csv` | student | `id`, `student_id`, `type`, `note` | ILP, SSG, NCCD notes. |
-| `wellbeing.csv` | student | `id`, `student_id`, `period_lost`, `minutes` | Wellbeing entries. Minutes count as DOTTL. |
-| `behaviour.csv` | student | `id`, `student_id`, `note` | Behaviour entries. |
-| `lessonnotes.csv` | student | `id`, `student_id`, `time`, `subject`, `note` | Notes made in a lesson. |
-| `reportjudge.csv` | student | `student_id`, `sem`, `subject`, `achievement`, `engagement` | Report ratings. |
-| `reportcomment.csv` | student | `student_id`, `sem`, `general`, `english`, `maths`, `context` | Report text. |
-| `strandcomments.csv` | student | `student_id`, `sem`, `strand`, `substrand` | Imported Essential Assessment comments. |
-| `classsteps.csv` | student | `date`, `period`, `first`, `then`, `next` | Class screen steps. |
-| `dottl.csv` | student | `id`, `date`, `type`, `minutes` | Hours log (duties other than teaching). |
-| `todo.csv` | student | `id`, `text`, `due`, `done`, `created` | To-do list. |
-| `lessonsprivate.csv` | student | same as `lessons.csv` | Lessons for private subjects. Created when first needed. |
-| `settings.csv` | student | `key`, `value` | Holocron's own settings (module switches, privacy, AI switches, class name, report rules). First row for a key wins. |
+| `subjects.csv` | school | `subject`, `kind`, `colour` | Subjects. `kind` is `teach`, `release` or `dottl`. The name is the key everywhere. |
+| `periods.csv` | school | `period`, `start`, `end` | Bell times. |
+| `timetable.csv` | class | `week`, `day`, `period`, `subject` | The A/B template. |
+| `dayplan.csv` | class | `date`, `period`, `subject` | One-off change for one slot. |
+| `lessons.csv` | class | `date`, `period`, `subject`, `summary`, `li`, `sc` | Lesson plan for a date and period. |
+| `rubrics.csv` | class | `rubric`, `element`, `level` | Marking descriptors. |
+| `terms.csv` | school | `year`, `term`, `start`, `end` | Term dates. They drive weeks and school days. |
+| `nonteaching.csv` | school | `date`, `label` | Whole days off. |
+| `dayoverrides.csv` | class | `date`, `type`, `note` | Camps, carnivals, excursions. |
+| `devotion.csv` | class | `date`, `theme`, `scripture` | Devotion and Circle Time scripts. |
+| `quotes.csv` | class | `date`, `quote`, `artist` | Quote card on Today. |
+| `units.csv` | class | `id`, `title`, `theme`, `start`, `end` | Units of inquiry. |
+| `students.csv` | class | `id`, `first`, `surname`, `ilp` | The roll, with private details. |
+| `assessments.csv` | class | `id`, `student_id`, `subject`, `task`, `result` | Results. |
+| `plannotes.csv` | class | `id`, `student_id`, `type`, `note` | ILP, SSG, NCCD notes. |
+| `wellbeing.csv` | class | `id`, `student_id`, `period_lost`, `minutes` | Wellbeing entries. Minutes count as DOTTL. |
+| `behaviour.csv` | class | `id`, `student_id`, `note` | Behaviour entries. |
+| `lessonnotes.csv` | class | `id`, `student_id`, `time`, `subject`, `note` | Notes made in a lesson. |
+| `reportjudge.csv` | class | `student_id`, `sem`, `subject`, `achievement`, `engagement` | Report ratings. |
+| `reportcomment.csv` | class | `student_id`, `sem`, `general`, `english`, `maths`, `context` | Report text. |
+| `strandcomments.csv` | class | `student_id`, `sem`, `strand`, `substrand` | Imported Essential Assessment comments. |
+| `classsteps.csv` | class | `date`, `period`, `first`, `then`, `next` | Class screen steps. |
+| `dottl.csv` | class | `id`, `date`, `type`, `minutes` | Hours log (duties other than teaching). |
+| `todo.csv` | class | `id`, `text`, `due`, `done`, `created` | To-do list. |
+| `lessonsprivate.csv` | class | same as `lessons.csv` | Lessons for private subjects. Created when first needed. |
+| `settings.csv` | class | `key`, `value` | Holocron's own settings (module switches, privacy, AI switches, class name, report rules). First row for a key wins. |
 
 Formats:
 
@@ -239,13 +240,14 @@ Formats:
 - A table in `badLoads` is never written. Outside a screen (intents, new import code) check `canWrite(_:)` first.
 - A missing file is created blank. An existing file is never reset.
 - Replacing, moving or clearing files needs a verified copy first, a rollback on failure, and a destination inside `Holocron archive`. Wait for iCloud placeholders before copying. Nothing is ever deleted. Follow `ImportPlan`, `YearEnd` and `StartOver`.
-- A shared planner folder is only ever disconnected, never cleared or overwritten without an explicit choice.
+- The school folder is never cleared by Start over and never disconnected while there are two or more classes. Holocron never writes into a class that is not open (Add Class making a new folder is the one exception).
+- While `DataFolder.oldLayoutTables()` finds non-school planner tables in the planner folder, `loadAll` reads and writes nothing. Do not weaken this gate.
 - Older files that lack a newer column must still load. Read with `row.s("col")`, which returns `""`.
 - Do not run any code, script, `swiftc` test or build-and-launch against the teacher's real data folder. Use temporary folders and invented data.
 
 **Privacy**
 
-- `TableName.isPlanner` and `DataFolder.root(for:)` decide folders. Never put student information in a planner table or the planner guide.
+- `TableName.isSchool` and `DataFolder.root(for:)` decide folders. Never put student information in a school table or the school guide. Never copy one class's students or records into another class.
 - Student names, photos, notes, wellbeing, behaviour, medical details, adjustments and plan notes must not reach the Class screen, Copy lessons, print output, logs, the update check, or any shared folder.
 - No student data in this repository: no CSVs, photos, real names in fixtures, tests, comments, docs or commit messages.
 - The only network requests are the update check and, when a town is set, the weather forecast (town coordinates only, no student data). (macOS itself may download its speech model the first time the teacher dictates. That is the system, not Holocron.)
@@ -297,11 +299,11 @@ Each recipe names real functions and files. When one step says "compile error", 
 ### Add a new table
 
 1. Add a `case` to `TableName` in `Schema.swift` with a doc comment, and its heading in `header` (a switch with no default, so every case must be listed).
-2. Decide the folder in `isPlanner`. Student information and anything personal is **not** planner. If it could be made private like Devotion, see `DataFolder.privateTables` and `AppModel.readPrivacy`.
+2. Decide the folder in `isSchool` (only if every class must share it; student information never is) and whether it counts as planner in `isPlanner` (Import, year end and Start over scopes).
 3. Add the one-line description in `AIGuide.describe` (no default, so a missing case is a compile error). Add the same table to the switches in `CSVGuide.summary` and `CSVGuide.detail` in `HelpContent.swift` (also compile errors).
 4. If a new folder should start with rows, add them to `Starter.rows(for:)`. Otherwise the file is created blank on first load.
 5. Verified automatic behaviour through `TableName.allCases`: `Database.init` (storage and change stamp), `AppModel.loadAll` (read, create blank, `badLoads`), `flushNow` (via `touch`), `ImportPlan` (`.planner` filters on `isPlanner`, `.everything` takes all), `YearEnd.archivePlan`, `StartOverPlan` and the README-for-AI file list.
-6. **Not automatic:** Start over with the planner-only scope clears only `t.isPlanner || t == .lessonsprivate || t == .classsteps` (`StartOver.swift`). A new student-side table that belongs to the planner reset must be added there. Also check `AppModel.usePlannerFolder`, which copies only planner tables.
+6. **Not automatic:** Start over with the planner-only scope clears only `t.isPlanner || t == .lessonsprivate || t == .classsteps` (`StartOver.swift`). A new student-side table that belongs to the planner reset must be added there. Also check `AppModel.useSchoolFolder` and `SchoolFolder`, which copy only school tables.
 7. Add a recipe to `AIGuide.recipes` only if an assistant is likely to edit the table, with `valueRules` entries to match.
 8. Update [docs/DATA.md](docs/DATA.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (file map and counts), `Holocron/CHANGELOG.md`.
 
@@ -432,7 +434,7 @@ Full list with causes and fixes: [docs/PROBLEMS.md](docs/PROBLEMS.md).
 - **iCloud placeholders.** A file not yet downloaded shows as `.name.csv.icloud`. `DataFolder.read` starts the download and reports `.failed`. That table is not written until a later load reads it. Copying code must wait for downloads (`ImportPlan`, `YearEnd`).
 - **Release builds inside iCloud folders** fail signing with "detritus not allowed". Build in `/tmp` or `$TMPDIR`.
 - **Whichever saves last wins.** There are no lock files. Two copies of the app, the app plus a text editor, or two colleagues on a shared planner can overwrite each other. The only guards are the signature check and reload on focus. Hand edits must happen with Holocron quit.
-- **Shared planner folder.** Colleagues see every change. Never write there on your own initiative, never put student data there, and only disconnect it, never clear it.
+- **School folder.** Every class reads it. Never write there on your own initiative, never put student data there, and never clear it. Renaming a subject leaves the old name in closed classes until they are opened and matched.
 - **Light mode is forced** on purpose. A screenshot that shows light UI on a dark system is correct.
 - **On-device model refusals.** Apple Intelligence sometimes refuses ordinary class topics. Holocron retries with fewer notes and reports what it left out. Refusals can still happen. Features hide when the model is off, not ready or unavailable.
 - **SDK differences.** CI builds with the macOS 26 SDK. `LanguageModelError` exists only in the macOS 27 SDK, so the code recognises it by name. Test new framework use against the CI SDK.
@@ -472,7 +474,7 @@ Full list with causes and fixes: [docs/PROBLEMS.md](docs/PROBLEMS.md).
 Stop and ask in these cases. A short question costs less than a lost term of data.
 
 - **Deleting or replacing anything.** Rows, files, folders, students, a Settings value, a git tag or branch. Say what, and that it cannot be undone if that is so. Prefer archiving.
-- **Anything touching the shared planner folder.** Writing to it, changing which folder is used, or changing its tables' columns. Colleagues see it.
+- **Anything touching the school folder or the class list.** Writing to it, changing which folder is used, or changing its tables' columns. Every class sees it.
 - **Real student data.** Before reading, opening or summarising the student folder, and before putting any of it in a prompt, a file, a log or a commit. Confirm that school policy allows an AI tool to see it. Default to not looking.
 - **Editing live CSVs.** Confirm Holocron is quit, that a backup exists, and which files you will change.
 - **New dependencies**, new entitlements, turning on the sandbox, adding a network call, or any new place data could leave the Mac.

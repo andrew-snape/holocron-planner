@@ -130,10 +130,10 @@ struct CommentDraftArea: View {
             .onChange(of: sem) { discard(); warm() }
             .onDisappear { discard(); warming?.cancel(); WarmSessions.discard(prefix: CommentDrafter.warmPrefix) }
             .sheet(isPresented: $showClass) {
-                ClassDraftsSheet(sem: sem).environment(model).preferredColorScheme(.light)
+                ClassDraftsSheet(sem: sem).environment(model).preferredColorScheme(.light).holdsClass("the report drafts")
             }
             .sheet(isPresented: $showBoard) {
-                ReportBoardSheet(sem: sem).environment(model).preferredColorScheme(.light)
+                ReportBoardSheet(sem: sem).environment(model).preferredColorScheme(.light).holdsClass("the report board")
             }
         }
     }

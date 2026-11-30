@@ -37,20 +37,16 @@ struct ArchiveSummary {
 
 extension DataFolder {
     /// Works out what a year end archive copies, without touching anything.
-    /// A shared planner folder belongs to colleagues too, so it is left out unless asked for.
+    /// The school folder (bell times, subjects, terms, non-teaching days) is copied too.
+    /// `includeSharedPlanner` is kept for older callers and no longer changes anything.
     func yearArchivePlan(label: String, includeSharedPlanner: Bool = false, fm: FileManager = .default) -> ArchivePlan {
         let clean = ArchivePlan.cleanLabel(label)
         let archive = StartOverPlan.uniqueFolder(in: archiveRoot, named: clean + " year end", fm: fm)
-        let shared = plannerURL != nil
         var copies: [ArchivePlan.Copy] = []
         var waiting: [String] = []
-        var leftOut = false
+        let leftOut = false
 
         for t in TableName.allCases {
-            if t.isPlanner && shared && !privateTables.contains(t) && !includeSharedPlanner {
-                if fm.fileExists(atPath: fileURL(t).path) { leftOut = true }
-                continue
-            }
             let name = t.rawValue + ".csv"
             let f = root(for: t).appendingPathComponent(name)
             if fm.fileExists(atPath: f.path) {

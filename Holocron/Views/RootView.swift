@@ -18,6 +18,7 @@ struct RootView: View {
                     if !model.folderOK { FolderBanner() }
                     if !model.mergeConflicts.isEmpty { MergeBanner() }
                     else if let problem = model.saveProblem { SaveBanner(message: problem) }
+                    if !model.scheduleGaps.isEmpty { ScheduleGapBanner() }
                     UpdateBanner()
                     DetailRouter()
                 }
@@ -46,6 +47,8 @@ struct RootView: View {
             }
             .animation(.easeInOut(duration: 0.2), value: model.toast)
             .navigationTitle(model.nav.title)
+            // The open class is always in sight, so nothing is planned or logged in the wrong one.
+            .navigationSubtitle(model.classes.count > 1 ? model.className : "")
         }
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.size.width
@@ -75,6 +78,11 @@ struct RootView: View {
                 .preferredColorScheme(.light)
         }
         .toolbar {
+            if model.classes.count > 1 {
+                ToolbarItem(placement: .primaryAction) {
+                    ClassToolbarMenu()
+                }
+            }
             ToolbarItem(placement: .primaryAction) {
                 SettingsButton()
             }
@@ -137,6 +145,7 @@ struct SheetRouter: View {
         case .editWork(let id): EditWorkSheet(rowID: id)
         case .merge: MergeSheet()
         case .groups: GroupsSheet()
+        case .addClass: AddClassSheet()
         }
     }
 }
@@ -424,8 +433,11 @@ struct FolderStatus: View {
                 Text(model.folderOK ? "Saved in \(model.folderLabel)" : "Not connected")
                     .font(.label).foregroundStyle(Color.ink2)
             }
+            if model.classes.count > 1 {
+                Text("Class: \(model.className)").font(.footnote).foregroundStyle(Color.ink3).lineLimit(1)
+            }
             if let p = model.folder.plannerURL {
-                Text("Planner: \(p.lastPathComponent)").font(.footnote).foregroundStyle(Color.ink3).lineLimit(1)
+                Text("School: \(p.lastPathComponent)").font(.footnote).foregroundStyle(Color.ink3).lineLimit(1)
             }
             Button("Reload from folder") { model.reloadFromFolder() }
             .frame(maxWidth: .infinity)
@@ -499,7 +511,7 @@ struct SetupSheet: View {
         .frame(width: 520)
         .sheet(isPresented: Binding(get: { importSource != nil }, set: { if !$0 { importSource = nil } }),
                onDismiss: { if model.folderOK { dismiss() } }) {
-            if let importSource { ImportSheet(source: importSource, target: importTarget) }
+            if let importSource { ImportSheet(source: importSource, target: importTarget).holdsClass("the import") }
         }
     }
 }

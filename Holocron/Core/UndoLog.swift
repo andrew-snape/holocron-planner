@@ -67,6 +67,14 @@ extension Database {
         return UndoStep(name: step.name, done: step.done, tables: now)
     }
 
+    /// Drops every step, so nothing from one class can be undone into another.
+    func clearUndo() {
+        guard !undoSteps.isEmpty || !redoSteps.isEmpty else { return }
+        undoSteps.removeAll()
+        redoSteps.removeAll()
+        onUndoChange?(nil)
+    }
+
     /// Drops the steps that include any of these tables.
     func forgetUndo(touching names: Set<TableName>) {
         guard !undoSteps.isEmpty || !redoSteps.isEmpty else { return }

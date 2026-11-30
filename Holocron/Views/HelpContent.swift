@@ -24,7 +24,7 @@ struct HelpStartPage: View {
         VStack(alignment: .leading, spacing: 12) {
             Group {
                 HelpTitle("Getting started")
-                HelpPara("Holocron is a planner for one class. It keeps your fortnightly timetable, lesson summaries, student notes and teaching hours in plain CSV files that you own, so you can back them up, edit them in Numbers, or share the planner part with colleagues.")
+                HelpPara("Holocron is a classroom planner. It keeps your fortnightly timetable, lesson summaries, student notes and teaching hours in plain CSV files that you own, so you can back them up and edit them in Numbers. It can keep more than one class.")
 
                 HelpHeading("Set it up in five steps")
                 HelpSteps([
@@ -81,7 +81,8 @@ struct HelpUsingPage: View {
                     "**Whole days can be different.** On **Today**, choose **Set day type** to mark a camp, carnival, excursion or pupil free day. The normal timetable steps aside for that day.",
                     "**Switch off what you do not use.** In Settings, then General, every screen except Today can be turned off.",
                     "**Saving is automatic.** Every change is written to your CSV files and a small confirmation appears. If a red banner says No data folder connected, nothing is saved until you reconnect a folder.",
-                    "**Sharing the planner.** In Settings, then Folders, you can point the planner at a shared folder so colleagues use the same timetable. Student records stay in your private folder. In Settings, then Privacy, you can keep your Devotion scripts and the lessons for particular subjects to yourself.",
+                    "**More than one class.** Choose **File, then Class, then Add Class…**. Your classes share bell times, subjects, terms and non-teaching days, kept in a school folder. Each class keeps its own timetable, lessons and students. Switch from File, then Class, or press Control+Command and the class's number. The open class's name shows in the title bar.",
+                    "**A renamed subject.** Renaming a subject changes it in the open class straight away. Other classes are never changed while closed. When you next open one that still uses the old name, a banner asks you to match it to a subject in the list.",
                     "**Dictate notes.** In Quick log, choose **Dictate…**, press **Start dictating** and say your notes, such as “Ava and Sam, great reasoning in maths. Leo was upset after lunch.” With Apple Intelligence on, **Sort into notes** splits them into a note for each student with the subject and kind of note. Check each one, then save. Your words are turned into text on this Mac. The first time, macOS may download its English speech model.",
                     "**Drafts.** On a student's Report tab, **Draft comment** writes a general comment in your voice from the semester's notes, results and report judgements, and **Draft for the class…** does it for every student without a comment. In a lesson's plan, **Draft learning intention and success criteria** suggests them from the summary. A draft is never saved until you choose Use. Wellbeing, behaviour, medical notes, adjustments and plan notes are never used.",
                     "**Draft a lesson.** In a lesson's plan, choose **Edit plan**, write a summary, then **Draft lesson…**. Apple Intelligence drafts tuning in, explicit teaching, independent work and reflection. It fills the empty steps and keeps what you have written, unless you tick **Replace what I have written**. It only reads the lesson text, the subject and the unit of inquiry, never student names. Choose **Use**, **Write again** or **Discard**.",
@@ -109,12 +110,12 @@ struct HelpDataPage: View {
 
                 HelpHeading("Your folders")
                 HelpFolderPanel()
-                HelpPara("You can also choose **Help, then Open Data Folder** (or Open Student Folder and Open Planner Folder if you share your planner). Settings, then Folders has a Show in Finder button too.", secondary: true)
+                HelpPara("You can also choose **Help, then Open Data Folder** (or Open Class Folder and Open School Folder once you have a school folder). Settings, then Folders has a Show in Finder button too.", secondary: true)
 
-                HelpHeading("Two folders")
+                HelpHeading("Class and school folders")
                 HelpBullets([
-                    "**Student folder (private):** students, their records, assessments, wellbeing, behaviour, reports, photos, your hours log, your to-do list and your settings.",
-                    "**Planner folder:** the timetable, lessons, terms, subjects, periods, units, devotions, quotes and rubrics. By default this is the same folder. Point it at a shared iCloud Drive folder in Settings, then Folders, to share the planner with colleagues.",
+                    "**Class folder:** the timetable, one-off changes, lessons, units, Devotion, quotes and rubrics, students and their records, photos, your hours log, your to-do list and your settings. Each class has its own, in a folder of its own so it has its own Holocron archive.",
+                    "**School folder:** bell times, subjects, terms and non-teaching days, shared by every class. It is set up when you add a second class. Until then these files are in the class folder.",
                 ])
 
                 HelpHeading("Three ways to get data in")
@@ -155,7 +156,7 @@ struct HelpDataPage: View {
             Group {
                 HelpHeading("What each file holds")
                 HelpFileTable()
-                HelpPara("Planner files sit in the student folder unless you have chosen a separate planner folder. Holocron also keeps a settings.csv of its own, so leave that one alone.", secondary: true)
+                HelpPara("Files marked School are in the school folder once you have one, and in the class folder until then. Holocron also keeps a settings.csv of its own, so leave that one alone.", secondary: true)
 
                 HelpHeading("If something looks wrong")
                 HelpBullets([
@@ -177,12 +178,12 @@ struct HelpFolderPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            row(title: model.folder.plannerURL == nil ? "Data folder" : "Student folder (private)",
+            row(title: model.folder.plannerURL == nil ? "Data folder" : "\(model.className) folder (private)",
                 symbol: model.folder.plannerURL == nil ? "folder.fill" : "lock.fill",
                 url: model.folder.url)
             if let p = model.folder.plannerURL {
                 Divider()
-                row(title: "Planner folder", symbol: "person.2.fill", url: p)
+                row(title: "School folder", symbol: "building.columns", url: p)
             }
             Divider()
             HStack(spacing: 10) {
@@ -227,7 +228,7 @@ struct HelpFileTable: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(t.rawValue + ".csv")
                             .font(.system(size: 12.5, weight: .semibold, design: .monospaced))
-                        TagLabel(text: t.isPlanner ? "Planner" : "Student",
+                        TagLabel(text: t.isSchool ? "School" : (t.isPlanner ? "Planner" : "Student"),
                                  fg: t.isPlanner ? Color.appBlue : Color.ink2,
                                  bg: t.isPlanner ? Color.appBlue.opacity(0.12) : Color.fill)
                     }

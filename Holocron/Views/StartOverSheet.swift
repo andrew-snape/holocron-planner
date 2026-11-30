@@ -27,8 +27,10 @@ struct StartOverSheet: View {
 
     private var confirm: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Start over").font(.metric)
-            Text("Choose what to clear. Holocron then begins again with a typical school day and a list of subjects.")
+            Text(model.classes.count > 1 ? "Start over \(model.className)" : "Start over").font(.metric)
+            Text(shared
+                 ? "Choose what to clear in \(model.className). It then begins again with an empty timetable, using the school's bell times and subjects."
+                 : "Choose what to clear. Holocron then begins again with a typical school day and a list of subjects.")
                 .font(.body1).foregroundStyle(Color.ink2)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -43,8 +45,8 @@ struct StartOverSheet: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             if shared {
-                Label("Your planner folder is a separate folder that may be shared with colleagues. It will be disconnected, not cleared, so everyone else keeps their planner. You can connect it again in Settings, then Folders.",
-                      systemImage: "person.2.fill")
+                Label("The school folder (bell times, subjects, terms and non-teaching days) is shared by your classes, so it is kept exactly as it is.",
+                      systemImage: "building.columns")
                     .font(.caption1).foregroundStyle(Color.ink2)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -85,7 +87,7 @@ struct StartOverSheet: View {
     @ViewBuilder
     private func result(_ o: AppModel.StartOverOutcome) -> some View {
         switch o {
-        case .done(let archive, let disconnected):
+        case .done(let archive, let keptSchool):
             Text("Holocron has started over").font(.metric)
             Text("Add your term dates in Settings, then Calendar, and adjust the periods and subjects in Settings, then Timetable.")
                 .font(.body1).foregroundStyle(Color.ink2)
@@ -98,8 +100,8 @@ struct StartOverSheet: View {
                 }
                 .card()
             }
-            if disconnected {
-                Text("The separate planner folder was disconnected and left as it was.")
+            if keptSchool {
+                Text("The school folder was left as it was.")
                     .font(.caption1).foregroundStyle(Color.ink2)
                     .fixedSize(horizontal: false, vertical: true)
             }

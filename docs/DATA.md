@@ -8,15 +8,16 @@ For an AI assistant that has to edit a teacher's live files, the operational sou
 
 | Folder | What is in it | Shared? |
 |---|---|---|
-| Student folder (default `iCloud Drive/Holocron/data`) | Every non-planner table, `settings.csv`, `photos/`, and any private planner tables | No |
-| Planner folder | The 12 planner tables | Can be a folder shared with colleagues. When none is chosen, planner files sit in the student folder. |
+| Class folder (default `iCloud Drive/Holocron/data`), one per class | Every table except the four school tables, `settings.csv`, `photos/`, `recordings/`, `work/` | No |
+| School folder (`plannerFolderPath`) | `subjects periods terms nonteaching`, shared by every class | Only between the teacher's own classes. When there is none, these sit in the class folder. |
 
-`DataFolder.root(for:)` routes a table: planner tables go to the planner folder unless they are private; everything else goes to the student folder. Folders are chosen in Settings, then Folders.
+`DataFolder.root(for:)` routes a table: school tables (`TableName.isSchool`) go to the school folder when there is one; everything else goes to the class folder. Classes and the school folder are managed in Settings, then Folders, and File, then Class.
 
-- **Planner tables** (`TableName.isPlanner`): `subjects periods timetable dayplan lessons rubrics terms nonteaching dayoverrides devotion quotes units`.
-- **Private lessons:** subjects marked private keep their lessons in `lessonsprivate.csv` in the student folder. Same columns as `lessons.csv`. In memory the two merge into one table. Each file keeps the other's rows untouched.
-- **Private Devotion:** with Keep Devotion scripts and quotes private on, `devotion.csv` and `quotes.csv` live in the student folder.
-- A shared planner folder is edited by colleagues too. Never put student information in a planner table.
+- **Classes** are kept in UserDefaults under `classList` (a name and a folder path for each). The open class is `dataFolderPath`. Each class sits in a folder of its own, for example `5B 2026/Holocron`, so it has its own `Holocron archive`.
+- **Planner tables** (`TableName.isPlanner`, what Import, year end and Start over call the planner): `subjects periods timetable dayplan lessons rubrics terms nonteaching dayoverrides devotion quotes units`.
+- **Subjects by name.** A class's timetable, lessons and results refer to `subjects.subject` by name. Holocron never writes into a closed class, so after a rename the other classes keep the old name until they are opened, when a banner offers to match it. Names left as they are go in that class's `schedule_gaps_left` setting.
+- **Old layout.** A planner folder that still holds any non-school planner table is from before classes. Holocron reads and writes nothing until `scripts/one-folder.sh` has joined it into one folder.
+- **Private lessons:** `lessonsprivate.csv` is still read and written if it exists, but the one-folder move joins it into `lessons.csv`, and Settings no longer offers private subjects.
 
 ## Formats
 
@@ -84,7 +85,8 @@ For an AI assistant that has to edit a teacher's live files, the operational sou
 |---|---|
 | `class_name` | Shown in the sidebar and on exports. Default `6AS`. |
 | `module_<screen>` | `off` hides a screen. Missing means on. Screens: `week term units devotion classScreen students work quick assess hours`. |
-| `private_subject_<name>` | `on` keeps that subject's lessons in `lessonsprivate.csv`. |
+| `private_subject_<name>` | `on` keeps that subject's lessons in `lessonsprivate.csv`. No longer set from Settings. |
+| `schedule_gaps_left` | Subject names (and `#<period>` numbers) this class uses that the shared lists do not have, which the teacher chose to leave. One per line. |
 | `private_devotion` | `on` keeps Devotion and quotes in the student folder. |
 | `ai_dictation`, `ai_drafts`, `ai_columns`, `ai_lessonDraft`, `ai_noteTags` | `off` switches the feature off. |
 | `siri_names` | `on` lets Siri say student names. Off by default. |

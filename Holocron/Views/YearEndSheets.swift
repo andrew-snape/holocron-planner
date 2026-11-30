@@ -56,11 +56,8 @@ struct ArchiveYearSheet: View {
             }
 
             if shared {
-                Toggle("Also copy the shared planner folder", isOn: $includeShared)
-                    .toggleStyle(.checkbox)
-                    .onChange(of: includeShared) { refresh() }
-                Text("It is shared with colleagues, so it is left out unless you tick this. Your private lessons and Devotion files are always included.")
-                    .font(.label).foregroundStyle(Color.ink3)
+                Text("This copies \(model.className) and the school folder's bell times, subjects, terms and non-teaching days.")
+                    .font(.label).foregroundStyle(Color.ink2)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
@@ -219,11 +216,11 @@ struct ImportSheet: View {
             .onChange(of: scope) { refresh() }
 
             if shared && scope != .students {
-                Toggle("Also replace the shared planner files", isOn: $includeShared)
+                Toggle("Also replace the school files", isOn: $includeShared)
                     .toggleStyle(.checkbox)
                     .onChange(of: includeShared) { refresh() }
                 if let plan, !plan.sharedPlannerLeftOut.isEmpty {
-                    Text("Your planner folder is shared with colleagues, so its files are left alone unless you tick this.")
+                    Text("Bell times, subjects, terms and non-teaching days are in the school folder, which every class uses, so they are left alone unless you tick this.")
                         .font(.label).foregroundStyle(Color.ink3)
                         .fixedSize(horizontal: false, vertical: true)
                 }

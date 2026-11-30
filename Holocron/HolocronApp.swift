@@ -44,6 +44,7 @@ struct HolocronApp: App {
                     .disabled(model.sheet != nil || !model.isEnabled(.assess) || !model.folderOK)
             }
             AppCommands(model: model)
+            ClassCommands(model: model)
             CommandGroup(replacing: .undoRedo) {
                 Button(model.undoName.map { "Undo \($0)" } ?? "Undo") { model.undo() }
                     .keyboardShortcut("z", modifiers: .command)
@@ -143,6 +144,21 @@ struct AppCommands: Commands {
                 openSettings()
                 model.updater.check(userInitiated: true)
             }
+        }
+    }
+}
+
+/// File, then Class: switch between classes, add one or manage the list.
+struct ClassCommands: Commands {
+    var model: AppModel
+    @Environment(\.openSettings) private var openSettings
+
+    var body: some Commands {
+        CommandGroup(before: .newItem) {
+            Menu("Class") {
+                ClassMenuItems(model: model, openSettings: openSettings)
+            }
+            Divider()
         }
     }
 }

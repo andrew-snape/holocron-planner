@@ -45,9 +45,20 @@ enum TableName: String, CaseIterable {
         }
     }
 
+    /// Tables every class shares: bell times, subjects, terms and non-teaching days. They live in the
+    /// school folder when there is one (`DataFolder.plannerURL`), and in the class folder otherwise.
+    /// This decides only where a file is kept. `isPlanner` still decides what counts as the planner
+    /// for Import, year end and Start over.
+    var isSchool: Bool {
+        switch self {
+        case .subjects, .periods, .terms, .nonteaching: return true
+        default: return false
+        }
+    }
+
     var header: [String] {
         switch self {
-        case .students:      return ["id", "first", "surname", "birthdate", "parents", "house", "roles", "adjustments", "nccd", "medical", "notes", "preferred", "ilp"]
+        case .students:     return ["id", "first", "surname", "birthdate", "parents", "house", "roles", "adjustments", "nccd", "medical", "notes", "preferred", "ilp"]
         case .subjects:      return ["subject", "kind", "colour", "icon"]
         case .periods:       return ["period", "name", "start", "end"]
         case .timetable:     return ["week", "day", "period", "subject"]

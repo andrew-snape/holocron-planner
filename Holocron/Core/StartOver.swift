@@ -29,11 +29,11 @@ struct StartOverPlan {
     /// The new archive folder, for example ".../Holocron/Holocron archive/Start over 2026-10-14 15.32".
     var archive: URL
     var moves: [Move]
-    /// True when the planner folder is a separate (often shared) folder. It is disconnected,
-    /// never cleared, so colleagues keep their planner.
-    var disconnectsSharedPlanner: Bool
+    /// True when there is a school folder. Its files are shared by every class, so they are left
+    /// exactly as they are and the folder stays connected.
+    var keepsSchoolFolder: Bool
 
-    var isEmpty: Bool { moves.isEmpty && !disconnectsSharedPlanner }
+    var isEmpty: Bool { moves.isEmpty }
 }
 
 extension DataFolder {
@@ -55,8 +55,8 @@ extension DataFolder {
             case .everything: clears = true
             case .plannerOnly: clears = t.isPlanner || t == .lessonsprivate || t == .classsteps
             }
-            // A shared planner folder is only ever disconnected, never emptied.
-            guard clears, !(t.isPlanner && shared && !privateTables.contains(t)) else { continue }
+            // The school folder is used by every class, so Start over in one class never empties it.
+            guard clears, !(t.isSchool && shared) else { continue }
             let root = root(for: t)
             for name in [t.rawValue + ".csv", "." + t.rawValue + ".csv.icloud"] {
                 let f = root.appendingPathComponent(name)
@@ -74,7 +74,7 @@ extension DataFolder {
         if scope == .everything, DataFolder.isDirectory(workURL) {
             moves.append(.init(from: workURL, to: archive.appendingPathComponent("work", isDirectory: true)))
         }
-        return StartOverPlan(archive: archive, moves: moves, disconnectsSharedPlanner: shared)
+        return StartOverPlan(archive: archive, moves: moves, keepsSchoolFolder: shared)
     }
 }
 

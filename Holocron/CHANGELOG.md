@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.36
+
+- You can keep more than one class. Choose File, then Class, then Add Class. Switch from File, then Class, from the class menu in the toolbar, or with Control+Command and the class's number. The open class's name shows in the title bar.
+- Classes share bell times, subjects, terms and non-teaching days, kept in a school folder that Holocron sets up when you add your second class. Each class keeps its own timetable, lessons, day changes, units, Devotion, students and settings, in a folder of its own.
+- Switching saves everything first, closes a popped-out Class screen, and waits while an import, year end, Start over or report drafts are open.
+- If you rename a subject, other classes are not changed while closed. When you next open one that still uses the old name, a banner asks you to match it to a subject in the list, or leave it.
+- Start over clears only the open class. The school folder is never cleared. Year end copies the school folder too.
+- The planner folder is now the school folder, and Privacy has gone from Settings, because lessons, Devotion and quotes are always kept with the class. Before opening this version, a folder that still keeps its timetable and lessons in a separate planner folder must be moved into one folder with scripts/one-folder.sh. Until then Holocron reads and changes nothing in it.
+
 ## 1.35
 
 - Fixed: on a wide window the whole timetable now fits in its card, the weather stays in view under What you need today, and Documents no longer sits on top of the Question.

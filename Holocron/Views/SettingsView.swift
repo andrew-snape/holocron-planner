@@ -17,7 +17,8 @@ enum SettingsTab: String, CaseIterable, Identifiable {
 
     /// Reads a stored value. The old Data tab is now Folders, and anything unknown opens General.
     init(stored: String) {
-        if stored == "data" { self = .folders }
+        // The old Data tab is now Folders, and Privacy moved there when lessons became each class's own.
+        if stored == "data" || stored == "privacy" { self = .folders }
         else { self = SettingsTab(rawValue: stored) ?? .general }
     }
 
@@ -59,8 +60,8 @@ enum SettingsTab: String, CaseIterable, Identifiable {
         case .timetable: return "Periods, subjects and their colours."
         case .calendar: return "Term dates and days with no teaching."
         case .intelligence: return "Suggestions, report comments, Siri and Shortcuts, all on this Mac."
-        case .folders: return "Where your student and planner files live."
-        case .privacy: return "What stays with you when the planner is shared."
+        case .folders: return "Your classes, and where their files live."
+        case .privacy: return "Lessons and Devotion stay in each class's folder."
         case .yearend: return "Archive the year, import a copy or begin again."
         case .updates: return "Check for a newer version of Holocron."
         }
@@ -72,8 +73,8 @@ enum SettingsTab: String, CaseIterable, Identifiable {
         case .timetable: return "periods bell times subjects colour release rename"
         case .calendar: return "terms dates weeks non-teaching holiday pupil free"
         case .intelligence: return "ai suggestions report comments rules ilp drafts model siri names spotlight shortcuts voice dictate"
-        case .folders: return "student folder planner folder shared icloud finder change"
-        case .privacy: return "devotion quotes private lessons subject share"
+        case .folders: return "class classes switch add school folder bell times shared icloud finder change"
+        case .privacy: return ""
         case .yearend: return "archive import start over clear begin again new year"
         case .updates: return "update version install check release"
         }
@@ -152,7 +153,7 @@ struct SettingsView: View {
     private static let groups: [[SettingsTab]] = [
         [.general, .timetable, .calendar],
         [.intelligence],
-        [.folders, .privacy, .yearend, .updates],
+        [.folders, .yearend, .updates],
     ]
 
     var body: some View {

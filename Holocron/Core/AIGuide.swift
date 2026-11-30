@@ -5,9 +5,10 @@ import os
 /// assistant pointed at the folder can understand the files without being told. The file list and
 /// columns come straight from `TableName`, so the guide always matches the version you are running.
 ///
-/// There are two guides. The planner guide lists only planner files and holds no student
-/// information, so it is safe in a folder shared with colleagues. The student guide covers the
-/// private folder and opens with a privacy notice.
+/// There are two guides. The school guide (`Kind.planner`, from when it was the planner folder) lists
+/// only the files every class shares, bell times, subjects, terms and non-teaching days, and holds no
+/// student information. The class guide (`Kind.student`) covers the class folder and opens with a
+/// privacy notice.
 enum AIGuide {
     enum Kind {
         case planner
@@ -21,27 +22,25 @@ enum AIGuide {
     /// Everything a guide depends on.
     struct Context {
         var version: String
-        /// True when the planner has its own (often shared) folder, apart from the student folder.
+        /// True when there is a school folder apart from the class folder.
         var plannerShared: Bool
         /// Planner tables kept in the student folder because they are private (Devotion and quotes).
         var privateTables: Set<TableName>
         /// Subjects whose lessons are kept in lessonsprivate.csv.
         var privateSubjects: [String]
-        /// Where the planner folder is. Only the student guide names it.
+        /// Where the school folder is. Only the class guide names it.
         var plannerPath: String
         /// Where archives and backups are kept. Only the student guide names it.
         var archivePath: String
     }
 
-    /// The files a guide lists, in the order of `TableName.allCases`. The student guide follows the
-    /// same routing as the database (see `DataFolder.root(for:)`). The planner guide lists every planner
-    /// table whatever one teacher has made private, so colleagues sharing the folder all write the
-    /// same text.
+    /// The files a guide lists, in the order of `TableName.allCases`, following the same routing as
+    /// the database (see `DataFolder.root(for:)`).
     static func tables(for kind: Kind, _ c: Context) -> [TableName] {
         TableName.allCases.filter { t in
             switch kind {
-            case .planner: return t.isPlanner
-            case .student: return !t.isPlanner || c.privateTables.contains(t) || !c.plannerShared
+            case .planner: return t.isSchool
+            case .student: return !t.isSchool || !c.plannerShared
             }
         }
     }
@@ -80,15 +79,13 @@ enum AIGuide {
         L.append("")
         switch kind {
         case .planner:
-            L.append("This is the **planner folder**: the timetable, lessons, terms, units and related files. It may be shared with colleagues. Student records are kept in a separate private folder and are not described here.")
-            L.append("")
-            L.append("`\(TableName.devotion.rawValue).csv` and `\(TableName.quotes.rawValue).csv` are listed below, but an individual teacher may keep them privately instead, in which case they are not in this folder.")
+            L.append("This is the **school folder**: the bell times, subjects, terms and non-teaching days that every one of the teacher's classes shares. Each class has its own folder for its timetable, lessons and students. Those are not described here, and this folder holds no student information.")
         case .student where c.plannerShared:
-            L.append("This is the **student folder**: private records, photos and personal settings. The planner (timetable, lessons, terms, units) is in a separate folder, which may be shared with colleagues: `\(c.plannerPath)`")
+            L.append("This is a **class folder**: one class's timetable, one-off changes, lessons, units, Devotion, students, private records, photos and personal settings. The bell times, subjects, terms and non-teaching days are in the school folder, which every class shares: `\(c.plannerPath)`")
             L.append("")
-            L.append("Holocron also writes a guide like this one into the planner folder. That guide covers the planner files only and holds no student information.")
+            L.append("Holocron also writes a guide like this one into the school folder. That guide covers the shared files only and holds no student information. The teacher may have other classes, each with a folder like this one.")
         case .student:
-            L.append("This is the **data folder**. The planner files and the student files are kept together in it, because the planner has not been given a folder of its own.")
+            L.append("This is the **data folder**. Everything is kept together in it, because there is no school folder yet.")
         }
         L.append("")
         L.append("The timetable runs on an A/B fortnight that restarts each term. Week 1 of every term is Week A, then B, A, B and so on.")
@@ -106,14 +103,11 @@ enum AIGuide {
         L.append("")
         if kind == .student {
             if c.plannerShared {
-                L.append("Planner files are not in this folder unless they are private. A table that is private is kept here instead of in the planner folder.")
+                L.append("`subjects.csv`, `periods.csv`, `terms.csv` and `nonteaching.csv` are not in this folder. They are in the school folder.")
             }
             if !c.privateSubjects.isEmpty {
                 let names = c.privateSubjects.sorted().joined(separator: ", ")
                 L.append("Private subjects: \(names). Their lessons are kept in `lessonsprivate.csv`. For these subjects, any rows in `lessons.csv` are ignored by the app, so edit `lessonsprivate.csv`. For every other subject, `lessonsprivate.csv` is ignored.")
-            }
-            if c.privateTables.contains(.devotion) {
-                L.append("Devotion is set to private, so `devotion.csv` and `quotes.csv` are kept in this folder.")
             }
             L.append("")
             L.append("Other items here: `work/` holds the images for `work.csv`. Each image is in a folder for its year, named by its row id with the original extension, for example `work/2026/<id>.jpg`. The `file` column is that name, and the year folder is the year of the `added` column. `work/removed/` holds images taken off with Remove. Never rename, move or re-save these images, because the rows point to them by name. Files shown in Finder as `.name.icloud` are iCloud placeholders for files that are not downloaded yet.")
@@ -121,7 +115,7 @@ enum AIGuide {
             L.append("Other items here: `photos/` holds one JPEG per student, named with the student's id, for example `photos/<id>.jpg`. Files shown in Finder as `.name.csv.icloud` are iCloud placeholders for files that are not downloaded yet. Holocron creates a file the first time it needs it, so a file listed above may not exist yet. `lessonsprivate.csv` only exists once a subject has been made private.")
             L.append("")
         } else {
-            L.append("`lessonsprivate.csv` is never kept in this folder. Holocron creates a file the first time it needs it, so a file listed above may not exist yet. Files shown in Finder as `.name.csv.icloud` are iCloud placeholders for files that are not downloaded yet.")
+            L.append("Holocron creates a file the first time it needs it, so a file listed above may not exist yet. Files shown in Finder as `.name.csv.icloud` are iCloud placeholders for files that are not downloaded yet.")
             L.append("")
         }
 
@@ -146,9 +140,9 @@ enum AIGuide {
         L.append("## How the files relate")
         L.append("")
         if kind == .planner {
-            L.append("- `subject` in `timetable.csv`, `dayplan.csv` and `lessons.csv` must match `subject` in `subjects.csv` exactly.")
-            L.append("- `period` must match `period` in `periods.csv`.")
-            L.append("- A lesson is found by `date` plus `period`. A lesson only shows on a date that falls inside a term in `terms.csv`.")
+            L.append("- Each class folder's `timetable.csv`, `dayplan.csv`, `lessons.csv`, `assessments.csv`, `lessonnotes.csv` and `reportjudge.csv` refer to a subject by its exact name in `subjects.csv`. Renaming or removing a subject here leaves the old name in every class folder.")
+            L.append("- Each class folder's `timetable.csv` and `dayplan.csv` refer to a period by its number in `periods.csv`.")
+            L.append("- A lesson only shows on a date that falls inside a term in `terms.csv`.")
         } else {
             L.append("- `student_id` in `assessments.csv`, `plannotes.csv`, `wellbeing.csv`, `behaviour.csv`, `lessonnotes.csv`, `reportjudge.csv`, `reportcomment.csv` and `strandcomments.csv` matches `id` in `students.csv`.")
             L.append("- `subject` in `lessonnotes.csv`, `assessments.csv` and the lesson files matches `subject` in `subjects.csv` exactly.")
@@ -156,7 +150,7 @@ enum AIGuide {
             L.append("- A lesson is found by `date` plus `period`, and so are its Class screen steps in `classsteps.csv`.")
             L.append("- Photos are named with the student's `id`.")
             if c.plannerShared {
-                L.append("- `subjects.csv`, `periods.csv`, `timetable.csv`, `dayplan.csv`, `lessons.csv`, `terms.csv`, `nonteaching.csv` and `dayoverrides.csv` are in the planner folder, not this one.")
+                L.append("- `subjects.csv`, `periods.csv`, `terms.csv` and `nonteaching.csv` are in the school folder, not this one.")
             }
         }
         L.append("")
@@ -166,11 +160,19 @@ enum AIGuide {
 
         L.append("## Common questions")
         L.append("")
-        L.append("- **What is on in a period on a date?** Check `dayplan.csv` for that date and period first. It overrides the timetable. If there is no row, find the term in `terms.csv`, work out whether the date is in an A or B week, then look up `week`, `day` (Monday is 0) and `period` in `timetable.csv`. Then check `dayoverrides.csv` (a camp or carnival changes the whole day, unless its `type` is `Normal`) and `nonteaching.csv` (pupil free days and holidays, when there are no lessons).")
-        L.append("- **What was taught or planned?** Find the row in `lessons.csv` with that `date` and `period`\(kind == .student ? " (or in `lessonsprivate.csv` for a private subject)" : "").")
-        L.append("- **Is it an A or B week?** Take the term from `terms.csv`. The week containing the term's `start` is week 1, which is A. Odd weeks are A and even weeks are B.")
-        L.append("- **Is it a school day?** Monday to Friday, inside a term, and not listed in `nonteaching.csv`.")
-        L.append("- **When is a subject on?** Filter `timetable.csv` by `subject`, and add any `dayplan.csv` rows for that subject.")
+        // In a class folder with a school folder apart, the shared files are named with where they are.
+        let away = kind == .student && c.plannerShared ? " (in the school folder)" : ""
+        if kind == .student {
+            L.append("- **What is on in a period on a date?** Check `dayplan.csv` for that date and period first. It overrides the timetable. If there is no row, find the term in `terms.csv`\(away), work out whether the date is in an A or B week, then look up `week`, `day` (Monday is 0) and `period` in `timetable.csv`. Then check `dayoverrides.csv` (a camp or carnival changes the whole day, unless its `type` is `Normal`) and `nonteaching.csv`\(away) (pupil free days and holidays, when there are no lessons).")
+            L.append("- **What was taught or planned?** Find the row in `lessons.csv` with that `date` and `period` (or in `lessonsprivate.csv` for a private subject).")
+        } else {
+            L.append("- **What is on, or what was planned?** That is in each class folder (`timetable.csv`, `dayplan.csv`, `lessons.csv`), not here. This folder only gives the bell times, subjects, terms and non-teaching days they use.")
+        }
+        L.append("- **Is it an A or B week?** Take the term from `terms.csv`\(away). The week containing the term's `start` is week 1, which is A. Odd weeks are A and even weeks are B.")
+        L.append("- **Is it a school day?** Monday to Friday, inside a term, and not listed in `nonteaching.csv`\(away).")
+        if kind == .student {
+            L.append("- **When is a subject on?** Filter `timetable.csv` by `subject`, and add any `dayplan.csv` rows for that subject.")
+        }
         if kind == .student {
             L.append("- **A student's notes?** Use their `id` from `students.csv` and look in `lessonnotes.csv`, `behaviour.csv`, `wellbeing.csv` and `plannotes.csv` by `student_id`. Results are in `assessments.csv`.")
             L.append("- **A student's report?** `reportjudge.csv` (ratings), `reportcomment.csv` (general comment) and `strandcomments.csv` (imported strand comments), all by `student_id` and `sem`.")
@@ -195,9 +197,9 @@ enum AIGuide {
         L.append("5. Make the smallest change that does the job, usually adding rows. Save as UTF-8 with the same heading row.")
         L.append("6. If the teacher says the file looks wrong afterwards, put the backup back. Holocron never overwrites a file it could not read, and it keeps any extra columns it finds, but do not rely on that.")
         if kind == .planner {
-            L.append("7. **This folder may be shared with colleagues.** Unless the teacher is the only person who uses it, confirm with the teacher before writing here, because colleagues see every change.")
+            L.append("7. **Every class uses this folder.** A change here shows in all of the teacher's classes. Confirm with the teacher before renaming or removing a subject or a period.")
         } else if c.plannerShared {
-            L.append("7. The planner folder is shared with colleagues. Do not write to it unless the teacher has said so for this task. Everything in this folder is private to the teacher.")
+            L.append("7. The school folder is shared by all of the teacher's classes. Do not write to it unless the teacher has said so for this task. Everything in this folder is private to the teacher.")
         }
         L.append("")
         return L
@@ -220,8 +222,10 @@ enum AIGuide {
         L.append("**Allowed values**")
         L.append("")
         if kind == .planner || !c.plannerShared {
-            L.append("- `week`: `A` or `B`. `day`: `0` Monday, `1` Tuesday, `2` Wednesday, `3` Thursday, `4` Friday.")
             L.append("- `subject` (`subjects.csv`) is any name. `kind` is `teach`, `release` or `dottl`. `colour` is a hex code such as `#34C759`. `icon` is optional: an SF Symbol name such as `divide` or `book`, or empty to let Holocron choose one from the name.")
+        }
+        if kind == .student {
+            L.append("- `week`: `A` or `B`. `day`: `0` Monday, `1` Tuesday, `2` Wednesday, `3` Thursday, `4` Friday.")
             L.append("- `dayoverrides.csv` `type`: \(q(Lists.dayTypes)).")
             L.append("- `units.csv` `theme`: \(q(PYP.themes.map { $0.name })). `concepts`: any of \(q(PYP.keyConcepts)). `atl`: any of \(q(PYP.atlSkills)). `profile`: any of \(q(PYP.profile)).")
             L.append("- `lessons.csv` `atl` and `profile` use the same lists as units.")
@@ -241,11 +245,15 @@ enum AIGuide {
         L.append("**Required cells**")
         L.append("")
         if kind == .planner || !c.plannerShared {
+            L.append("- `periods.csv`: `period`, `start` and `end`. One row for each period number.")
+            L.append("- `terms.csv`: all four cells. Terms must not overlap.")
+            L.append("- `nonteaching.csv`: `date` and `label`. There is one row for each date.")
+        }
+        if kind == .student {
             L.append("- `timetable.csv`: `week`, `day`, `period` and `subject`. There is one row for each week, day and period.")
             L.append("- `dayplan.csv`: `date`, `period` and `subject`. There is one row for each date and period.")
             L.append("- `lessons.csv`: `date`, `period`, `subject`, and at least one other cell with text. A lesson with every other cell empty is deleted by the app. There is one row for each date and period.")
-            L.append("- `terms.csv`: all four cells. Terms must not overlap.")
-            L.append("- `nonteaching.csv`: `date` and `label`. `dayoverrides.csv`: `date` and `type`. There is one row for each date in each file.")
+            L.append("- `dayoverrides.csv`: `date` and `type`. There is one row for each date.")
             L.append("- `units.csv`: `id` and `title`.")
         }
         if kind == .student {
@@ -258,7 +266,7 @@ enum AIGuide {
     }
 
     private static func recipes(_ kind: Kind, _ c: Context) -> [String] {
-        let wantsPlanner = kind == .planner || !c.plannerShared
+        let wantsSchool = kind == .planner || !c.plannerShared
         let wantsStudent = kind == .student
         let theme = PYP.themes[0].name
         let concepts = PYP.keyConcepts.prefix(2).joined(separator: ",")
@@ -279,7 +287,7 @@ enum AIGuide {
         }
         let lessonCols = TableName.lessons.header.count
         let lessonFile = TableName.lessons.rawValue
-        if wantsPlanner {
+        if wantsStudent {
             let tail = String(repeating: ",", count: lessonCols - 6)
             recipe("Add a lesson plan for a date and period", [
                 "Find the period number in `periods.csv` and the subject that is on that date and period (see Common questions).",
@@ -302,15 +310,22 @@ enum AIGuide {
                 "This changes every matching week in every term, including dates already past. Any `dayplan.csv` row for a particular date still wins over it.",
             ], .timetable, "A,2,3,Maths")
 
-            recipe("Mark a non-teaching day", [
-                "Add a row to `nonteaching.csv` with the date and a short label. There are then no lessons that day.",
-                "Use this for pupil free days and public holidays. One row for each date.",
-            ], .nonteaching, "2026-10-09,Pupil free day")
-
             recipe("Mark a camp, carnival or excursion", [
                 "Add a row to `dayoverrides.csv` with the date, a `type` from the allowed list (\(Lists.dayTypes.map { "`\($0)`" }.joined(separator: ", "))), and an optional note.",
                 "The day then does not follow the timetable. Use `Normal` only to cancel an override. One row for each date.",
             ], .dayoverrides, "2026-10-21,\(Lists.dayTypes[1]),Year 6 camp")
+
+            recipe("Add a unit of inquiry", [
+                "Make a new unique `id`.",
+                "Add a row with the `title` and, where known, the `theme`, `central_idea`, `concepts`, `atl`, `profile`, and the `start` and `end` dates. Use only the allowed values.",
+                "`lines` holds one line of inquiry per line, so wrap that cell in double quotes.",
+            ], .units, "mh2k4x9a1b3c,Our local community,\(theme),People depend on each other,\"What jobs do people do?\nHow do we help?\",\"\(concepts)\",,\"\(atl)\",\"\(profile)\",2026-10-05,2026-11-13,,")
+        }
+        if wantsSchool {
+            recipe("Mark a non-teaching day", [
+                "Add a row to `nonteaching.csv` with the date and a short label. There are then no lessons that day\(c.plannerShared ? " in any class" : "").",
+                "Use this for pupil free days and public holidays. One row for each date.",
+            ], .nonteaching, "2026-10-09,Pupil free day")
 
             recipe("Add a term", [
                 "Add a row to `terms.csv` with the school year, the term number (1 to 4) and the first and last day.",
@@ -318,11 +333,11 @@ enum AIGuide {
                 "Terms must not overlap. Lessons and school days only exist inside a term.",
             ], .terms, "2026,4,2026-10-05,2026-12-18")
 
-            recipe("Add a unit of inquiry", [
-                "Make a new unique `id`.",
-                "Add a row with the `title` and, where known, the `theme`, `central_idea`, `concepts`, `atl`, `profile`, and the `start` and `end` dates. Use only the allowed values.",
-                "`lines` holds one line of inquiry per line, so wrap that cell in double quotes.",
-            ], .units, "mh2k4x9a1b3c,Our local community,\(theme),People depend on each other,\"What jobs do people do?\nHow do we help?\",\"\(concepts)\",,\"\(atl)\",\"\(profile)\",2026-10-05,2026-11-13,,")
+            recipe("Rename a subject", [
+                "Ask the teacher to rename it in Holocron instead (Settings, then Timetable), which changes the open class's files for you. Only edit by hand if asked to.",
+                "Change the `subject` cell in `subjects.csv`.",
+                "In each class folder, change the same name in `timetable.csv`, `dayplan.csv`, `lessons.csv`, `assessments.csv`, `lessonnotes.csv` and `reportjudge.csv`. A class you leave out keeps the old name, and Holocron asks the teacher to match it when that class next opens.",
+            ], .subjects, "Mathematics,teach,#34C759,divide")
         }
         if wantsStudent {
             recipe("Add a student", [
@@ -382,19 +397,19 @@ enum AIGuide {
         L.append("- Do not invent ids, names, dates or marks. Leave a cell empty if the value is not known.")
         L.append("- Do not put dates in any format other than `yyyy-mm-dd`.")
         if kind == .planner {
-            L.append("- Do not put student information in any file in this folder. It holds no student records and may be shared.")
-            L.append("- Do not write here unless the teacher has confirmed, because colleagues see the changes.")
+            L.append("- Do not put student information in any file in this folder. It holds no student records.")
+            L.append("- Do not renumber or remove a period, or rename or remove a subject, without the teacher's say-so. Every class folder refers to them.")
         } else {
             L.append("- Do not touch `settings.csv` unless the teacher asked. It holds Holocron's own settings.")
             L.append("- Do not copy student information into any planner file, or into anything that is shared.")
             if c.plannerShared {
-                L.append("- Do not write to the planner folder (`\(c.plannerPath)`) unless the teacher has confirmed. Colleagues see it.")
+                L.append("- Do not write to the school folder (`\(c.plannerPath)`) unless the teacher has confirmed. Every class uses it.")
+                L.append("- Do not copy one class's students or records into another class's folder.")
             }
-            L.append("- Private subjects: Holocron keeps lessons for a private subject in `lessonsprivate.csv` and for every other subject in `lessons.csv`. A subject is private when `settings.csv` has a row `\(Database.privateSubjectPrefix)<subject>,on`. \(c.privateSubjects.isEmpty ? "No subject is private at the moment, so every lesson goes in `lessons.csv`." : "Private now: \(c.privateSubjects.sorted().joined(separator: ", ")). Their lessons go in `lessonsprivate.csv`, and every other subject's lessons go in `lessons.csv`.") A row in the wrong file is hidden by the app, not shown.")
-            if c.plannerShared {
-                L.append("- Devotion scripts and quotes are kept in this folder only when `settings.csv` has `\(Database.privateDevotionKey),on`. \(c.privateTables.contains(.devotion) ? "That is the case now." : "That is not the case now, so they are in the planner folder.")")
+            if c.privateSubjects.isEmpty {
+                L.append("- Every lesson goes in `lessons.csv`. Do not make a `lessonsprivate.csv`.")
             } else {
-                L.append("- Devotion scripts and quotes are in this folder with everything else. `settings.csv` has a `\(Database.privateDevotionKey)` row that only matters when the planner has its own folder.")
+                L.append("- Private subjects: Holocron keeps lessons for \(c.privateSubjects.sorted().joined(separator: ", ")) in `lessonsprivate.csv`, and every other subject's lessons in `lessons.csv`. A row in the wrong file is hidden by the app, not shown.")
             }
         }
         L.append("")
@@ -407,8 +422,12 @@ enum AIGuide {
         L.append("2. The teacher reopens Holocron, or if it stayed open presses Shift+Cmd+R (File, then Reload from folder).")
         L.append("3. A red banner or a message naming a file means that file could not be read. Holocron has not changed it. Open it, fix the problem or put the backup back, then reload.")
         L.append("4. Check the change shows up:")
-        L.append("   - Lessons, one-off changes, the timetable, non-teaching days and camps: **Week** and **Today** for that date. Terms: Settings, then **Calendar**, and the **Term** screen.")
-        L.append("   - Units: **Units**. DOTTL hours: **Hours**.")
+        if kind == .planner {
+            L.append("   - Bell times and subjects: Settings, then **Timetable**. Terms and non-teaching days: Settings, then **Calendar**, and **Week** for that date. Check more than one class, because they all use this folder.")
+        } else {
+            L.append("   - Lessons, one-off changes, the timetable, non-teaching days and camps: **Week** and **Today** for that date. Terms: Settings, then **Calendar**, and the **Term** screen.")
+            L.append("   - Units: **Units**. DOTTL hours: **Hours**.")
+        }
         if kind == .student {
             L.append("   - Students, notes, behaviour, wellbeing and results: **Students**, then open the student. To-dos: **Today**.")
         }

@@ -7,13 +7,14 @@ import Foundation
 ///  - A file that exists but cannot be read is marked unsafe, and nothing will overwrite it.
 ///  - Writes are atomic (temp file, then replace), so a crash cannot truncate real data.
 struct DataFolder {
-    /// The student folder: private records, photos and personal settings.
+    /// The class folder: students, the class's timetable and lessons, photos and personal settings.
     var url: URL
-    /// The planner folder: timetable, lessons, terms, units and devotions. Set this to a shared
-    /// folder to sync the planner with other staff. When nil, everything lives in `url`.
+    /// The school folder, shared by every class: bell times, subjects, terms and non-teaching days
+    /// (`TableName.isSchool`). When nil, everything lives in `url`. The name is kept from when this
+    /// was the planner folder, so the saved setting (`plannerFolderPath`) still works.
     var plannerURL: URL? = nil
-    /// Planner tables kept in the student folder instead, because they are marked private
-    /// (the Devotion scripts and quotes).
+    /// Left from the private Devotion setting. It no longer changes where a file is kept, because
+    /// Devotion and quotes are always in the class folder now.
     var privateTables: Set<TableName> = []
 
     enum ReadResult {
@@ -24,7 +25,20 @@ struct DataFolder {
 
     /// The folder that holds a table.
     func root(for t: TableName) -> URL {
-        t.isPlanner && !privateTables.contains(t) ? (plannerURL ?? url) : url
+        t.isSchool ? (plannerURL ?? url) : url
+    }
+
+    /// The tables a folder from before classes still keeps in its separate planner folder, which this
+    /// version would look for in the class folder instead. While any is found, nothing is read or
+    /// written, so no blank file is made in place of a real one. Run `scripts/one-folder.sh` first.
+    func oldLayoutTables(fm: FileManager = .default) -> [TableName] {
+        guard let p = plannerURL, DataFolder.isDirectory(p),
+              p.standardizedFileURL.path != url.standardizedFileURL.path else { return [] }
+        return TableName.allCases.filter { t in
+            guard t.isPlanner && !t.isSchool else { return false }
+            return fm.fileExists(atPath: p.appendingPathComponent(t.rawValue + ".csv").path)
+                || fm.fileExists(atPath: p.appendingPathComponent("." + t.rawValue + ".csv.icloud").path)
+        }
     }
 
     func fileURL(_ t: TableName) -> URL {

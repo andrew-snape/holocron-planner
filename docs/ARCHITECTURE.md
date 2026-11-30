@@ -68,8 +68,9 @@ Each `TableName` has a `TableStamp` (an `@Observable` counter). `db.rows(t)` and
 
 [Core/DataFolder.swift](../Holocron/Core/DataFolder.swift) is a value type that knows where each file lives:
 
-- `url` is the student folder. `plannerURL` is the planner folder, or nil when everything is in one folder. `privateTables` holds planner tables moved to the student folder (Devotion and quotes).
-- `root(for:)` returns the folder for a table: planner tables go to `plannerURL` unless private; everything else goes to `url`.
+- `url` is the open class's folder. `plannerURL` is the school folder, shared by every class, or nil when everything is in one folder. `privateTables` no longer changes routing.
+- `root(for:)` returns the folder for a table: school tables (`isSchool`: subjects, periods, terms, non-teaching days) go to `plannerURL`; everything else goes to `url`.
+- `oldLayoutTables()` lists non-school planner tables still found in the planner folder. While any is, `AppModel.loadAll` reads and writes nothing.
 - `read` returns `.ok`, `.missing` or `.failed`. An iCloud placeholder (`.name.csv.icloud`) starts a download and counts as failed ("still downloading"). A file that is not UTF-8 is tried as Latin-1.
 - `write` is atomic: `Data.write(to:options: .atomic)`.
 - `signature` returns modified time and size.
@@ -115,9 +116,10 @@ Holocron has no stored "which week is it". It is worked out from `terms.csv` in 
 
 ## Privacy routing
 
-- `TableName.isPlanner` marks the 12 planner tables. `DataFolder.root(for:)` sends everything else to the student folder.
+- `TableName.isSchool` marks the four shared tables and decides the folder. `TableName.isPlanner` marks the 12 planner tables for Import, year end and Start over scopes.
+- Classes: [Core/ClassList.swift](../Holocron/Core/ClassList.swift) holds `ClassList` (the saved list and the Add Class checks), `SchoolFolder` (copy in, check, move the class's own copies to its archive) and `ScheduleGaps` (subjects and periods a class uses that the shared lists lack). `AppModel.switchClass` and `forgetClassState` do the switch. [Views/ClassViews.swift](../Holocron/Views/ClassViews.swift) has the File, then Class menu, the toolbar menu, Add Class, the match banner and the Classes list in Settings. `holdsClass(_:)` marks sheets that must close before a switch.
 - Private subjects: `settings.csv` rows `private_subject_<name>,on`. In memory, `lessons` is the shared file's rows for non-private subjects plus the private file's rows for private subjects (`mergeLessons`). `hiddenShared` and `hiddenPrivate` keep each file's other rows so they are written back untouched.
-- Private Devotion: `private_devotion,on` moves `devotion.csv` and `quotes.csv` to the student folder (`DataFolder.privateTables`). Files are copied across when missing and never overwritten.
+- Private Devotion and private subjects are left in the code but have no Settings and no effect on routing after the one-folder move.
 - `readPrivacy` reads `settings.csv` first on every load. If the answer changed, all file signatures are cleared so everything is re-read.
 - Siri names: `siri_names,on` (off by default), and never while a Class screen is open.
 
@@ -125,7 +127,7 @@ Holocron has no stored "which week is it". It is worked out from `terms.csv` in 
 
 | Piece | File | What it does |
 |---|---|---|
-| Folder import | [Core/ImportPlan.swift](../Holocron/Core/ImportPlan.swift), [Views/YearEndSheets.swift](../Holocron/Views/YearEndSheets.swift) | Plans first (nothing changes), rejects a source that is the folder in use or does not look like Holocron, waits for iCloud downloads, copies replaced files into `Holocron archive/Before import <stamp>`, swaps files in, rolls back on failure. A shared planner folder is left out unless asked. Runs off the main thread. |
+| Folder import | [Core/ImportPlan.swift](../Holocron/Core/ImportPlan.swift), [Views/YearEndSheets.swift](../Holocron/Views/YearEndSheets.swift) | Plans first (nothing changes), rejects a source that is the folder in use or does not look like Holocron, waits for iCloud downloads, copies replaced files into `Holocron archive/Before import <stamp>`, swaps files in, rolls back on failure. The school files are left out unless asked, because every class uses them. Runs off the main thread. |
 | Year end archive | [Core/YearEnd.swift](../Holocron/Core/YearEnd.swift) | Copies the data folder into `Holocron archive/<year> year end`, built in a hidden folder and renamed when complete. Checks sizes, counts photos, writes `README.txt`. Changes nothing in the data folder. |
 | Start over | [Core/StartOver.swift](../Holocron/Core/StartOver.swift), [Views/StartOverSheet.swift](../Holocron/Views/StartOverSheet.swift) | Moves files into `Holocron archive/Start over <stamp>` (planner only, or everything including photos), rolling back if a move fails. A shared planner is disconnected, not cleared. Then reloads with starter rows. |
 | Results import | [Core/ResultsImport.swift](../Holocron/Core/ResultsImport.swift), [Views/ImportResultsSheet.swift](../Holocron/Views/ImportResultsSheet.swift), [Core/XLSX.swift](../Holocron/Core/XLSX.swift) | Reads CSV or the first sheet of an .xlsx, maps columns by header (Essential Assessment recognised as is), matches students (exact, remembered by file student ID, or likely), leaves out students not on the roll, updates results already imported, keeps typed comments. Copies `assessments.csv` into `Before results import` first. |

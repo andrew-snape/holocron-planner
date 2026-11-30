@@ -240,7 +240,9 @@ struct TimetablePane: View {
             } header: {
                 Text("Subjects")
             } footer: {
-                Text("Release subjects are your specialist lessons and count as release time. To keep a subject's lessons to yourself, use Privacy in Settings.")
+                Text(model.folder.plannerURL != nil
+                     ? "Release subjects are your specialist lessons and count as release time. Bell times and subjects are shared by all your classes. Each class has its own timetable."
+                     : "Release subjects are your specialist lessons and count as release time.")
             }
         }
         .settingsForm()
@@ -354,6 +356,8 @@ struct FoldersPane: View {
         Form {
             SettingsPaneHeader(pane: .folders)
 
+            ClassesSection()
+
             Section {
                 LabeledContent("Folder") {
                     Text(model.folder.url.path)
@@ -368,39 +372,41 @@ struct FoldersPane: View {
                     Button("Change folder...") { model.showSetup = true }
                 }
             } header: {
-                Text("Student folder")
+                Text("\(model.className) folder")
             } footer: {
-                Text("Students, lesson notes, assessments, wellbeing, behaviour, reports, photos, your hours log, your to-do list and these settings.")
+                Text("This class's timetable, lessons, day changes, units, Devotion, students and their records, photos, your hours log, your to-do list and these settings.")
             }
 
             Section {
                 LabeledContent("Folder") {
-                    Text((model.folder.plannerURL ?? model.folder.url).path)
-                        .help((model.folder.plannerURL ?? model.folder.url).path)
+                    Text(model.folder.plannerURL?.path ?? "Not set up. Kept in the class folder.")
+                        .help(model.folder.plannerURL?.path ?? "")
                         .foregroundStyle(.secondary)
                         .textSelection(.enabled)
                         .lineLimit(1)
                         .truncationMode(.middle)
                 }
                 HStack {
-                    Button("Choose planner folder...") {
-                        chooseFolder(title: "Choose the planner folder", create: true) { url in
-                            model.showToast(model.usePlannerFolder(url))
+                    Button(model.folder.plannerURL == nil ? "Set up school folder…" : "Choose a different school folder…") {
+                        chooseFolder(title: "Choose or make the school folder", create: true) { url in
+                            model.showToast(model.useSchoolFolder(url))
                         }
                     }
                     if model.folder.plannerURL != nil {
-                        Button("Use the student folder for everything") { model.showToast(model.usePlannerFolder(nil)) }
                         Button("Show in Finder") {
                             if let u = model.folder.plannerURL { NSWorkspace.shared.activateFileViewerSelecting([u]) }
+                        }
+                        if model.classes.count <= 1 {
+                            Button("Keep them in the class folder") { model.showToast(model.useSchoolFolder(nil)) }
                         }
                     }
                 }
             } header: {
-                Text("Planner folder")
+                Text("School folder")
             } footer: {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Timetable, lessons, terms, non-teaching days, subjects, periods, units, devotions, quotes and rubrics. Point this at a folder shared in iCloud Drive to sync the planner with colleagues. Choosing a folder keeps any planner files already in it and copies across the ones it is missing.")
-                    Text("To share it, right-click the folder in Finder, choose Share, then Add People. Changes from colleagues appear when you come back to the app or press Reload.")
+                    Text("Bell times, subjects, terms and non-teaching days, shared by every class. Change a bell time once and every class has it.")
+                    Text("Setting it up copies these files from the class folder and checks them, then keeps the class folder's own copies in Holocron archive. Choosing a folder that already has them keeps what is there. Nothing is deleted.")
                 }
                 .fixedSize(horizontal: false, vertical: true)
             }
@@ -413,65 +419,19 @@ struct FoldersPane: View {
 
 struct PrivacyPane: View {
     @Environment(AppModel.self) private var model
-    /// The subject being made private, while we ask whether to copy its current lessons across.
-    @State private var privatePrompt: String? = nil
 
     var body: some View {
-        let shared = model.folder.plannerURL != nil
-        let subjectNames = model.db.rows(.subjects).map { $0.s("subject") }.filter { !$0.isEmpty }
         Form {
             SettingsPaneHeader(pane: .privacy)
 
             Section {
-                if !shared {
-                    Label("Your planner is not shared, so these make no difference until you choose a separate planner folder in Settings, then Folders.", systemImage: "info.circle")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                }
-                Toggle(isOn: Binding(
-                    get: { model.db.devotionIsPrivate },
-                    set: { model.showToast(model.setDevotionPrivate($0)) })) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Devotion scripts and quotes")
-                        Text("The scripts and quotes on the Devotion screen.")
-                            .font(.callout).foregroundStyle(.secondary)
-                    }
-                }
-                .disabled(!shared)
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Subject lessons")
-                    Text("Tick a subject to keep the lessons you plan for it to yourself. Colleagues still see the slot on the timetable, and their own lessons are never touched.")
-                        .font(.callout).foregroundStyle(.secondary)
-                    if subjectNames.isEmpty {
-                        Text("No subjects yet.").font(.callout).foregroundStyle(.secondary)
-                    }
-                    FlowLayout(spacing: 14) {
-                        ForEach(subjectNames, id: \.self) { name in
-                            Toggle(name, isOn: Binding(
-                                get: { model.isSubjectPrivate(name) },
-                                set: { on in
-                                    if on && model.sharedLessonCount(name) > 0 { privatePrompt = name }
-                                    else { model.setSubjectPrivate(name, on) }
-                                }))
-                                .toggleStyle(.checkbox)
-                        }
-                    }
-                }
-                .padding(.vertical, 2)
-            } footer: {
-                Text("Private items are saved in your student folder instead of the shared planner folder, so colleagues do not see or change them. Existing files are copied across and the shared copies are left alone.")
+                Label("Lessons, Devotion scripts and quotes are kept in each class's own folder, with its students. The school folder holds only bell times, subjects, terms and non-teaching days, so there is nothing to make private.", systemImage: "lock")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .settingsForm()
-        .confirmationDialog("Make this subject private?", isPresented: Binding(
-            get: { privatePrompt != nil }, set: { if !$0 { privatePrompt = nil } }),
-            titleVisibility: .visible, presenting: privatePrompt) { name in
-            Button("Copy current lessons across") { model.setSubjectPrivate(name, true, copyLessons: true) }
-            Button("Start empty") { model.setSubjectPrivate(name, true) }
-            Button("Cancel", role: .cancel) { }
-        } message: { name in
-            Text("\(name) already has \(model.sharedLessonCount(name)) lessons in the planner. Copying puts them in your private file so you can carry on from there. Either way the shared copies are left as they are.")
-        }
     }
 }
 
@@ -506,14 +466,14 @@ struct YearEndPane: View {
             } header: {
                 Text("Start over")
             } footer: {
-                Text("Clear Holocron and begin again with a typical school day and a list of subjects. You can clear just the planner or everything. Your current files are moved into a dated folder in Holocron archive, next to your data folder. Nothing is deleted.")
+                Text("Clear \(model.className) and begin again. You can clear just the planner or everything. The files are moved into a dated folder in Holocron archive, next to the class folder. The school folder is never cleared. Nothing is deleted.")
             }
         }
         .settingsForm()
-        .sheet(isPresented: $showStartOver) { StartOverSheet() }
-        .sheet(isPresented: $showArchive) { ArchiveYearSheet() }
+        .sheet(isPresented: $showStartOver) { StartOverSheet().holdsClass("Start over") }
+        .sheet(isPresented: $showArchive) { ArchiveYearSheet().holdsClass("the year end archive") }
         .sheet(isPresented: Binding(get: { importSource != nil }, set: { if !$0 { importSource = nil } })) {
-            if let importSource { ImportSheet(source: importSource) }
+            if let importSource { ImportSheet(source: importSource).holdsClass("the import") }
         }
     }
 }
