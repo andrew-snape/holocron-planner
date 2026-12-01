@@ -78,13 +78,13 @@ struct GeneralPane: View {
 
             Section {
                 LabeledContent("Class name") {
-                    TextField(Database.defaultClassName, text: Binding(get: { db.classNameSetting }, set: { db.setClassName($0) }))
+                    TextField(model.className, text: Binding(get: { db.classNameSetting }, set: { db.setClassName($0) }))
                         .textFieldStyle(.roundedBorder)
                         .labelsHidden()
                         .frame(width: 200)
                 }
             } footer: {
-                Text("Shown at the top of the main sidebar and on student summaries and report packs.")
+                Text("Shown at the top of the main sidebar and on student summaries and report packs. Leave it empty to use the name in the class list.")
             }
 
             Section {

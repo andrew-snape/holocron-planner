@@ -216,6 +216,9 @@ final class Database {
     /// Called whenever something changes, with the files that need saving.
     var persistHandler: ((Set<TableName>) -> Void)?
 
+    /// The open class's name in the class list, used when no class name is typed in Settings.
+    var classListName: (() -> String)?
+
     /// Changes that can be taken back, newest last, and the ones that were taken back. Memory only. See UndoLog.swift.
     var undoSteps: [UndoStep] = []
     var redoSteps: [UndoStep] = []

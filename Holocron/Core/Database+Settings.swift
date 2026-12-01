@@ -3,7 +3,7 @@ import Foundation
 // MARK: - Simple saved settings (settings.csv holds key,value rows)
 
 extension Database {
-    static let defaultClassName = "6AS"
+    static let defaultClassName = "Class"
     static let classNameKey = "class_name"
 
     /// The value saved for a settings key, or nil when there is no row for it.
@@ -26,10 +26,13 @@ extension Database {
         setting(Database.classNameKey) ?? ""
     }
 
-    /// The class name shown in the sidebar and on exported student summaries.
+    /// The class name shown in the sidebar and on exported student summaries. When nothing is typed in
+    /// Settings, the open class's name in the class list is used, so each class shows its own name.
     var className: String {
         let v = classNameSetting.trimmingCharacters(in: .whitespaces)
-        return v.isEmpty ? Database.defaultClassName : v
+        if !v.isEmpty { return v }
+        let listed = (classListName?() ?? "").trimmingCharacters(in: .whitespaces)
+        return listed.isEmpty ? Database.defaultClassName : listed
     }
 
     func setClassName(_ name: String) {

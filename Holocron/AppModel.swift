@@ -268,6 +268,7 @@ final class AppModel {
         classes = ClassList.including(url, in: savedClasses)
         ClassList.save(classes)
         db.persistHandler = { [weak self] names in self?.schedule(names) }
+        db.classListName = { [weak self] in self?.className ?? "" }
         db.onUndoChange = { [weak self] done in
             guard let self else { return }
             self.undoName = self.db.undoName
