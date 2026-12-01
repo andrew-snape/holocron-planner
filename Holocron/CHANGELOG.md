@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.39
+
+- Student photos are now cropped around the face, so the round photos show the child, not the background. The photo file is not changed.
+- Click the photo at the top of a student's page to see the whole photo larger.
+
 ## 1.38
 
 - The sidebar, printed week and student summaries now show the open class's own name. A class with no name typed in Settings used to show 6AS. Settings, General, Class name can still set a different one.

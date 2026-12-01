@@ -1257,9 +1257,10 @@ final class AppModel {
 
     // MARK: Photos
 
-    /// A small version of the photo for the avatars. Reading a 256 pixel thumbnail through ImageIO
-    /// keeps memory low and avoids decoding the full picture every time one is drawn. Students
-    /// without a photo are remembered too, so the disk is not asked again on every redraw.
+    /// A small version of the photo for the avatars, cropped to a square around the face (PhotoCrop).
+    /// Reading a 256 pixel thumbnail through ImageIO keeps memory low and avoids decoding the full
+    /// picture every time one is drawn. Students without a photo are remembered too, so the disk is
+    /// not asked again on every redraw. The photo file itself is never changed.
     func photo(for id: String) -> NSImage? {
         _ = photoVersion
         if let img = imageCache[id] { return img }
@@ -1275,9 +1276,16 @@ final class AppModel {
             noPhoto.insert(id)
             return nil
         }
-        let img = NSImage(cgImage: cg, size: NSSize(width: cg.width, height: cg.height))
+        let square = PhotoCrop.faceSquare(cg)
+        let img = NSImage(cgImage: square, size: NSSize(width: square.width, height: square.height))
         imageCache[id] = img
         return img
+    }
+
+    /// The whole photo as saved, for the larger view. Read each time it opens, not cached.
+    func fullPhoto(for id: String) -> NSImage? {
+        _ = photoVersion
+        return NSImage(contentsOf: folder.photoURL(id))
     }
 
     func savePhoto(for id: String, from url: URL) {

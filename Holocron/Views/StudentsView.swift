@@ -304,14 +304,14 @@ struct StudentDetail: View {
     private func header(_ s: Student) -> some View {
         ViewThatFits(in: .horizontal) {
             HStack(alignment: .center, spacing: 16) {
-                Avatar(student: s, size: 76)
+                Avatar(student: s, size: 76, enlargeable: true)
                 headerText(s)
                 Spacer(minLength: 0)
                 headerButtons.layoutPriority(1)
             }
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .center, spacing: 14) {
-                    Avatar(student: s, size: 64)
+                    Avatar(student: s, size: 64, enlargeable: true)
                     headerText(s)
                 }
                 headerButtons

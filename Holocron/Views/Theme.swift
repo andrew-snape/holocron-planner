@@ -523,14 +523,30 @@ struct Avatar: View {
     @Environment(AppModel.self) private var model
     var student: Student
     var size: CGFloat
+    /// When on, clicking a photo shows the whole photo larger.
+    var enlargeable = false
+    @State private var showLarge = false
 
     var body: some View {
+        let img = model.photo(for: student.id)
+        if enlargeable, img != nil {
+            Button { showLarge = true } label: { circle(img) }
+                .buttonStyle(.plain)
+                .help("Show a larger photo")
+                .accessibilityLabel("Show larger photo of \(student.fullName)")
+                .popover(isPresented: $showLarge, arrowEdge: .bottom) { LargePhoto(student: student) }
+        } else {
+            circle(img)
+        }
+    }
+
+    private func circle(_ img: NSImage?) -> some View {
         ZStack {
-            if let img = model.photo(for: student.id) {
+            if let img {
                 Image(nsImage: img)
                     .resizable()
                     .scaledToFill()
-                    .frame(width: size, height: size, alignment: .top)
+                    .frame(width: size, height: size)
                     .clipShape(Circle())
             } else {
                 Circle().fill(Color.fillStrong)
@@ -540,12 +556,40 @@ struct Avatar: View {
             }
         }
         .frame(width: size, height: size)
+        .contentShape(Circle())
     }
 
     private var initials: String {
         let a = student.first.first.map { String($0) } ?? "?"
         let b = student.surname.first.map { String($0) } ?? ""
         return (a + b).uppercased()
+    }
+}
+
+/// The whole student photo, uncropped, at a size that is easy to see.
+private struct LargePhoto: View {
+    @Environment(AppModel.self) private var model
+    var student: Student
+
+    var body: some View {
+        VStack(spacing: Space.gap) {
+            if let img = model.fullPhoto(for: student.id) {
+                Image(nsImage: img)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxWidth: 380, maxHeight: 460)
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.panel))
+                    .accessibilityLabel("Photo of \(student.fullName)")
+            } else {
+                Text("Photo not found.").font(.body1).foregroundStyle(Color.ink2)
+            }
+            Text(student.fullName)
+                .font(.hSection)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: 380)
+        }
+        .padding(Space.card)
     }
 }
 
