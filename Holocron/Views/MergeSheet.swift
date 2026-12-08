@@ -120,6 +120,7 @@ enum MergeWords {
         case .periods: return "period \(row.s("period"))"
         case .terms: return "Term \(row.s("term")) \(row.s("year"))"
         case .units: return "the unit \(row.s("title"))"
+        case .events: return "the event \(row.s("title")) on \(day)"
         case .nonteaching: return "the day off on \(day)"
         case .dayoverrides: return "the day type for \(day)"
         case .devotion: return "Devotion for \(day)"

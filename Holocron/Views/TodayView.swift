@@ -295,6 +295,8 @@ struct SidePanel: View {
             }
             .card()
 
+            if model.isEnabled(.events) { EventsPanel(date: date) }
+
             TodoPanel()
 
             if !bd.isEmpty {

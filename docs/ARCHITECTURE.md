@@ -40,6 +40,7 @@ Extensions add the logic. There is no persistence code inside them: they change 
 | [Database+Schedule.swift](../Holocron/Core/Database+Schedule.swift) | Terms, term week, A/B letter, non-teaching days, day overrides, `plannedSubject`, one-off and standing changes, swaps, lesson read and write, subject rename, day types, units. |
 | [Database+Bump.swift](../Holocron/Core/Database+Bump.swift) | Push and pull of lessons (see Bumping lessons). |
 | [Database+Hours.swift](../Holocron/Core/Database+Hours.swift) | Face to face, release and DOTTL minutes for a day, a range or a fortnight. |
+| [Database+Events.swift](../Holocron/Core/Database+Events.swift) | Events by date with repeats worked out, add, change and delete. |
 | [Database+Students.swift](../Holocron/Core/Database+Students.swift) | Student add, update and remove (with every attached note), log tables, today's entries, timeline, birthdays, to-do, SSG and report packs, report judgements and comment text. |
 | [Database+Settings.swift](../Holocron/Core/Database+Settings.swift) | `settings.csv` as key and value, class name, and the private subject and private Devotion settings. |
 
@@ -218,6 +219,7 @@ Line counts are approximate. Paths are relative to the repository root.
 | `Holocron/Core/UndoLog.swift` | The undo history: `withUndo` copies the tables a change touches, `undo` and `redo` put them back, `touch` clears the history for a table changed by anything else. Memory only. |
 | `Holocron/Core/JumpSearch.swift` | What Cmd+K finds. Pure code over `Database`. |
 | `Holocron/Core/Database+Hours.swift` | Face to face, release and DOTTL minutes. |
+| `Holocron/Core/Database+Events.swift` | Events: `EventItem`, repeats worked out into `Index.eventsByDate` (rebuilt when events, terms or non-teaching days change), `events(on:)`, `saveEvent`, `deleteEvent`. |
 | `Holocron/Core/Database+Students.swift` | Students, logs, timeline, birthdays, to-do, packs, report judgements and text. |
 | `Holocron/Core/Database+Settings.swift` | Key and value settings, class name, private subject settings. |
 | `Holocron/Core/Dates.swift` | `Cal` integer calendar maths, date and time formatting, `uid()`. |
@@ -246,7 +248,8 @@ Line counts are approximate. Paths are relative to the repository root.
 | `Holocron/Intents/HolocronShortcuts.swift` | Siri and Spotlight phrases. |
 | `Holocron/Views/Theme.swift` | Colours, card style and shared small views, including `NoteBox` (with `scannable` for Scan text…). |
 | `Holocron/Views/RootView.swift` | Window, sidebar with mini calendar, folder banner and setup, sheet and detail routers. |
-| `Holocron/Views/TodayView.swift` | Today list, quote card, to-do panel (plain-words due dates through `TodoParse`), birthdays. |
+| `Holocron/Views/TodayView.swift` | Today list, quote card, to-do panel (plain-words due dates through `TodoParse`), events panel, birthdays. |
+| `Holocron/Views/EventsView.swift` | Events screen (month grid, selected day, next two weeks), `EventSheet`, `EventsPanel` for Today, `EventStyle`. |
 | `Holocron/Views/WeekView.swift` | Week grid, slot cells, drag to swap, subject filter. |
 | `Holocron/Views/TermUnitsDevotion.swift` | Term grid and stats, units of inquiry, devotion scripts. |
 | `Holocron/Views/ClassScreen.swift` | Class screen (Welcome board or lesson, `ClassMode`, follows the bell), shared timer, work modes, First Then Next steps, Now and Next strip. |

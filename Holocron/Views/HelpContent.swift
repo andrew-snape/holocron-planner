@@ -408,6 +408,7 @@ enum CSVGuide {
         case .needs: return "What the class needs today, on the Class screen's Welcome board"
         case .docs: return "Links to files for a day, on the Class screen's Welcome board"
         case .prompts: return "Question prompts on the Class screen's Welcome board"
+        case .events: return "Assemblies, yard duty, meetings and excursions, with repeats"
         case .lessonsprivate, .settings: return ""
         }
     }
@@ -477,6 +478,8 @@ enum CSVGuide {
             return "One row per file linked to a day. date is yyyy-mm-dd, title is the name shown, path is the full path to the file on this Mac. Do not edit bookmark by hand. Private to the student folder."
         case .prompts:
             return "One question per row, in the order they are shown. id must be unique and prompt is the question."
+        case .events:
+            return "One row per event, or per repeating series. id must be unique. date is yyyy-mm-dd. start and end are 24 hour times such as 10:50, or both empty for all day. kind is one of: " + Lists.eventKinds.joined(separator: ", ") + ". repeat is empty, weekly, weekA or weekB. A repeat falls on the weekday of date, on school days only, up to until (yyyy-mm-dd), or to the end of that term when until is empty."
         case .lessonsprivate, .settings:
             return ""
         }

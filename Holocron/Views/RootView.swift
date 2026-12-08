@@ -109,6 +109,7 @@ struct DetailRouter: View {
         switch (model.isEnabled(model.nav) ? model.nav : NavItem.today) {
         case .today: TodayView()
         case .week: WeekView()
+        case .events: EventsView()
         case .classScreen: ClassScreenModule()
         case .term: TermView()
         case .units: UnitsView()
@@ -147,6 +148,7 @@ struct SheetRouter: View {
         case .groups: GroupsSheet()
         case .addClass: AddClassSheet()
         case .classList: ClassListSheet()
+        case .event(let i, let d): EventSheet(eventID: i, date: d)
         }
     }
 }
@@ -205,6 +207,7 @@ extension NavItem {
         switch self {
         case .today: return .blue
         case .week: return .indigo
+        case .events: return .red
         case .term: return .teal
         case .units: return .brown
         case .devotion: return .purple
@@ -394,6 +397,7 @@ struct MiniCalendar: View {
             let nt = model.db.isNonTeaching(d)
             let isToday = d == today
             let sel = d == model.cursor
+            let hasEvents = model.isEnabled(.events) && model.db.hasEvents(d)
             Button {
                 model.cursor = d
                 model.nav = .today
@@ -405,10 +409,19 @@ struct MiniCalendar: View {
                     .background(
                         Circle().fill(isToday ? Color.appBlue : (sel ? Color.appBlue.opacity(0.15) : Color.clear))
                     )
+                    .overlay(alignment: .bottom) {
+                        // A small dot under days with an event.
+                        if hasEvents {
+                            Circle().fill(isToday ? Color.onAccent : Color.appBlue)
+                                .frame(width: 4, height: 4)
+                                .offset(y: -1)
+                        }
+                    }
             }
             .buttonStyle(.plain)
             .frame(maxWidth: .infinity)
-            .help(longDate(d))
+            .help(longDate(d) + (hasEvents ? ", has events" : ""))
+            .accessibilityLabel(longDate(d) + (hasEvents ? ", has events" : ""))
         } else {
             Color.clear.frame(maxWidth: .infinity).frame(height: 22)
         }

@@ -32,13 +32,16 @@ enum TableName: String, CaseIterable {
     case docs
     /// Mac app only: question prompts shown on the Class screen's Welcome board.
     case prompts
+    /// Events inside a school day: assemblies, yard duty, meetings, excursions. A row can repeat each week,
+    /// or each Week A or Week B, up to a date. Kept in the class folder, because titles can name students.
+    case events
 
     /// Which folder a table lives in. Planner tables can be shared with other staff;
     /// student tables (and personal ones such as the hours log and to-do) stay private.
     var isPlanner: Bool {
         switch self {
         case .subjects, .periods, .timetable, .dayplan, .lessons, .rubrics, .terms,
-             .nonteaching, .dayoverrides, .devotion, .quotes, .units:
+             .nonteaching, .dayoverrides, .devotion, .quotes, .units, .events:
             return true
         default:
             return false
@@ -90,6 +93,7 @@ enum TableName: String, CaseIterable {
         case .needs:         return ["id", "date", "item"]
         case .docs:          return ["id", "date", "title", "path", "bookmark"]
         case .prompts:       return ["id", "prompt"]
+        case .events:        return ["id", "date", "start", "end", "title", "kind", "note", "repeat", "until"]
         }
     }
 }
@@ -122,6 +126,10 @@ enum Lists {
     static let dottlTypes = ["Meeting", "Parent teacher", "Professional development", "Camp",
                              "Yard duty", "Wellbeing", "Behaviour", "Planning", "Other"]
     static let planNoteTypes = ["ILP goal", "ILP review", "SSG meeting", "NCCD adjustment", "NCCD evidence"]
+    static let eventKinds = ["Assembly", "Staff meeting", "Yard duty", "Incursion", "Excursion",
+                             "Parent meeting", "Due date", "Special day", "Other"]
+    /// The `repeat` values in events.csv. Empty means the event does not repeat.
+    static let eventRepeats = ["", "weekly", "weekA", "weekB"]
     static let noBump = ["Circle Time", "Devotion"]
     static let houseColours: [String: String] = ["Deakin": "#DEB64A", "Barton": "#0B9EC5", "Parkes": "#E13B38", "Higgins": "#005E56"]
 }

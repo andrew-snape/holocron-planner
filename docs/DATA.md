@@ -14,7 +14,7 @@ For an AI assistant that has to edit a teacher's live files, the operational sou
 `DataFolder.root(for:)` routes a table: school tables (`TableName.isSchool`) go to the school folder when there is one; everything else goes to the class folder. Classes and the school folder are managed in Settings, then Folders, and File, then Class.
 
 - **Classes** are kept in UserDefaults under `classList` (a name and a folder path for each). The open class is `dataFolderPath`. Each class sits in a folder of its own, for example `5B 2026/Holocron`, so it has its own `Holocron archive`.
-- **Planner tables** (`TableName.isPlanner`, what Import, year end and Start over call the planner): `subjects periods timetable dayplan lessons rubrics terms nonteaching dayoverrides devotion quotes units`.
+- **Planner tables** (`TableName.isPlanner`, what Import, year end and Start over call the planner): `subjects periods timetable dayplan lessons rubrics terms nonteaching dayoverrides devotion quotes units events`.
 - **Subjects by name.** A class's timetable, lessons and results refer to `subjects.subject` by name. Holocron never writes into a closed class, so after a rename the other classes keep the old name until they are opened, when a banner offers to match it. Names left as they are go in that class's `schedule_gaps_left` setting.
 - **Old layout.** A planner folder that still holds any non-school planner table is from before classes. Holocron reads and writes nothing until `scripts/one-folder.sh` has joined it into one folder.
 - **Private lessons:** `lessonsprivate.csv` is still read and written if it exists, but the one-folder move joins it into `lessons.csv`, and Settings no longer offers private subjects.
@@ -53,6 +53,7 @@ For an AI assistant that has to edit a teacher's live files, the operational sou
 | `devotion.csv` | `date`, `theme`, `scripture`, `time`, `domain`, `profile`, `focus`, `greeting`, `values`, `reading`, `message`, `questions`, `prayer`, `primer_name`, `primer`, `primer_note`, `went_well`, `transition` | One devotion or Circle Time script per date. Easiest to edit in the app. |
 | `quotes.csv` | `date`, `quote`, `artist`, `band`, `source` | Quotes for the Today card. `date` is used as the key for the quote on show. |
 | `units.csv` | `id`, `title`, `theme`, `central_idea`, `lines`, `concepts`, `related`, `atl`, `profile`, `start`, `end`, `notes`, `reflection` | A unit of inquiry. `theme` is one of `PYP.themes`. `lines` is one line per line of inquiry. `concepts` come from `PYP.keyConcepts`. `start` and `end` are dates (may be empty). |
+| `events.csv` | `id`, `date`, `start`, `end`, `title`, `kind`, `note`, `repeat`, `until` | Unreleased. An event inside a school day, kept in the class folder (titles can name students). `start` and `end` are `HH:mm`, both empty for all day. `kind` is one of `Lists.eventKinds`. `repeat` is empty, `weekly`, `weekA` or `weekB`: a series falls on the weekday of `date`, on school days only (no weekends, `nonteaching` days or dates outside a term), up to `until`, or to the end of the first date's term when `until` is empty. A one-off event shows on its date whatever kind of day it is. Key is `id`. |
 
 ### Student tables (private)
 
@@ -114,6 +115,8 @@ For an AI assistant that has to edit a teacher's live files, the operational sou
 | `Lists.rubricLevels` | Working Towards, At Standard, Working Beyond |
 | `Lists.dayTypes` | Normal, Camp, Sports carnival, Excursion, Pupil free day, Other |
 | `Lists.dottlTypes` | Meeting, Parent teacher, Professional development, Camp, Yard duty, Wellbeing, Behaviour, Planning, Other |
+| `Lists.eventKinds` | Assembly, Staff meeting, Yard duty, Incursion, Excursion, Parent meeting, Due date, Special day, Other |
+| `Lists.eventRepeats` | (empty), weekly, weekA, weekB |
 | `Lists.planNoteTypes` | ILP goal, ILP review, SSG meeting, NCCD adjustment, NCCD evidence |
 | `Lists.noBump` | Circle Time, Devotion (never pushed or pulled) |
 | `Lists.houseColours` | Deakin, Barton, Parkes, Higgins, with hex colours |

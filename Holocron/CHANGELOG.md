@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.40
+
+- Events. Add assemblies, yard duty, staff meetings, excursions, due dates and more, with a time or all day. Find them under Plan, then Events, which shows a month at a time and the next two weeks.
+- An event can repeat every week, or every Week A or Week B, until a date you choose. Repeats skip weekends, days off and holidays.
+- Today lists the day's events and the next day's. Days with an event have a dot in the sidebar calendar.
+- Double-click a day on the Events screen, or use the plus on Today, to add one. Deleting an event can be undone.
+
 ## 1.39
 
 - Student photos are now cropped around the face, so the round photos show the child, not the background. The photo file is not changed.

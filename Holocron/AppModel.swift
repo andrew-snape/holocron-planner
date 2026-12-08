@@ -13,20 +13,20 @@ enum NavGroup: String, CaseIterable, Identifiable {
 }
 
 enum NavItem: String, CaseIterable, Identifiable {
-    case today, week, term, units, devotion, classScreen, students, work, quick, assess, hours
+    case today, week, events, term, units, devotion, classScreen, students, work, quick, assess, hours
 
     var id: String { rawValue }
 
     /// Which heading this screen sits under in the sidebar.
     var group: NavGroup {
         switch self {
-        case .today, .week, .term, .units, .devotion: return .plan
+        case .today, .week, .events, .term, .units, .devotion: return .plan
         case .classScreen, .quick, .assess: return .teach
         case .students, .work, .hours: return .classroom
         }
     }
 
-    /// The Cmd+digit key for this screen in the Go menu. Work has none, so the ten original
+    /// The Cmd+digit key for this screen in the Go menu. Work and Events have none, so the ten original
     /// screens keep the keys they have always had.
     var shortcutDigit: Character? {
         switch self {
@@ -40,7 +40,7 @@ enum NavItem: String, CaseIterable, Identifiable {
         case .quick: return "8"
         case .assess: return "9"
         case .hours: return "0"
-        case .work: return nil
+        case .work, .events: return nil
         }
     }
 
@@ -48,6 +48,7 @@ enum NavItem: String, CaseIterable, Identifiable {
         switch self {
         case .today: return "Today"
         case .week: return "Week"
+        case .events: return "Events"
         case .classScreen: return "Class screen"
         case .term: return "Term"
         case .units: return "Units"
@@ -64,6 +65,7 @@ enum NavItem: String, CaseIterable, Identifiable {
         switch self {
         case .today: return "clock"
         case .week: return "calendar"
+        case .events: return "calendar.circle"
         case .classScreen: return "tv"
         case .term: return "tablecells"
         case .units: return "globe.asia.australia"
@@ -119,6 +121,8 @@ enum ActiveSheet: Identifiable {
     case groups
     case addClass
     case classList
+    /// Add an event (id empty, on `date`) or change one.
+    case event(id: String, date: String)
 
     var id: String {
         switch self {
@@ -142,6 +146,7 @@ enum ActiveSheet: Identifiable {
         case .groups: return "groups"
         case .addClass: return "addclass"
         case .classList: return "classlist"
+        case .event(let i, let d): return "event-\(i)-\(d)"
         }
     }
 }

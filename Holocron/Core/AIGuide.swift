@@ -382,6 +382,12 @@ enum AIGuide {
                 "To mark one done, put the date it was finished in `done`.",
             ], .todo, "mh2k5e3f4g5h,Print excursion forms,2026-10-16,,2026-10-14")
 
+            recipe("Add an event", [
+                "Make a new unique `id`. Add a row with the `date`, the `start` and `end` as 24 hour times (both empty for all day), a short `title`, a `kind` from the allowed list (\(Lists.eventKinds.map { "`\($0)`" }.joined(separator: ", "))) and an optional `note`.",
+                "To repeat it, set `repeat` to `weekly`, `weekA` (Week A only) or `weekB` (Week B only), and `until` to the last date. It repeats on the weekday of `date`, on school days only. An empty `until` means the end of that term.",
+                "Leave `repeat` and `until` empty for a one-off event. Use `dayoverrides.csv` for a whole day that does not follow the timetable, such as a camp.",
+            ], .events, "mh2k5g7h8i9j,2026-10-14,10:50,11:20,Yard duty (oval),\(Lists.eventKinds[2]),,weekA,2026-12-18")
+
             recipe("Add duties other than teaching (DOTTL) hours", [
                 "Make a new unique `id`. Add a row with the `date`, a `type` from the allowed list (\(Lists.dottlTypes.map { "`\($0)`" }.joined(separator: ", "))), the `minutes` as a whole number and a short `note`.",
             ], .dottl, "mh2k5f6g7h8i,2026-10-14,\(Lists.dottlTypes[0]),45,Staff meeting")
@@ -426,7 +432,7 @@ enum AIGuide {
             L.append("   - Bell times and subjects: Settings, then **Timetable**. Terms and non-teaching days: Settings, then **Calendar**, and **Week** for that date. Check more than one class, because they all use this folder.")
         } else {
             L.append("   - Lessons, one-off changes, the timetable, non-teaching days and camps: **Week** and **Today** for that date. Terms: Settings, then **Calendar**, and the **Term** screen.")
-            L.append("   - Units: **Units**. DOTTL hours: **Hours**.")
+            L.append("   - Units: **Units**. Events: **Events** and **Today**. DOTTL hours: **Hours**.")
         }
         if kind == .student {
             L.append("   - Students, notes, behaviour, wellbeing and results: **Students**, then open the student. To-dos: **Today**.")
@@ -471,6 +477,7 @@ enum AIGuide {
         case .needs: return "What the class needs today, shown on the Class screen's Welcome board. One row per item, by date."
         case .docs: return "Links to files for a day, shown on the Class screen's Welcome board. `path` is where the file sits on this Mac and `bookmark` lets Holocron find it if it moves. The file itself is never copied or changed. Private to the student folder."
         case .prompts: return "Question prompts shown on the Class screen's Welcome board, one per row, in the order they are shown."
+        case .events: return "Events inside a school day, such as assemblies, yard duty, meetings and excursions. `start` and `end` are 24 hour times, or both empty for all day. `repeat` is empty, `weekly`, `weekA` or `weekB`, up to `until`."
         case .settings: return "Holocron's own key and value settings, such as which subjects are private, and `schema_version`, the file layout version. Leave this file alone."
         }
     }

@@ -14,6 +14,7 @@ Everything built so far, with the version it arrived in ([Holocron/CHANGELOG.md]
 | Week | Start | Fortnight grid. Type a summary into a slot, change a slot for one date or every A or B week, drag to swap, filter by subject, move to last or next week. |
 | Push and pull lessons | Start | Push a lesson and later lessons for the subject forward, or pull them back. A lost day (camp, carnival) pushes each subject. Shown first, with Undo. |
 | Day types and non-teaching days | Start | Mark a date as Camp, Sports carnival, Excursion, Pupil free day or Other. Adding a non-teaching day for a date that already has one updates it (1.9.1). |
+| Events | Unreleased | Assemblies, yard duty, meetings, excursions and due dates in `events.csv`. An Events screen with a month grid and the next two weeks, an add and edit sheet with bell time quick picks, repeats each week or each Week A or B (school days only), Undo for delete. Shown on Today and as dots on the sidebar calendar. Can be switched off in Settings. |
 | Term | Start | Overview of one subject across the term. Current week tagged This week with a blue tint (1.8.10). |
 | Units | Start | Units of inquiry with theme, central idea, lines, concepts, ATL and profile. A unit covering this week is tagged (1.8.10). |
 | Devotion | Start | Daily devotion and Circle Time scripts. This week tagged (1.8.10). Can be kept private (1.7). |

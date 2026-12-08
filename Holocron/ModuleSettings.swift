@@ -12,6 +12,7 @@ extension NavItem {
         switch self {
         case .today: return "The day at a glance"
         case .week: return "Plan the fortnight in a grid"
+        case .events: return "Assemblies, yard duty, meetings and excursions"
         case .classScreen: return "A student friendly projector view: a Welcome board for the day, and each lesson with its learning intention, steps and a timer"
         case .term: return "Term overview for one subject"
         case .units: return "Units of inquiry"

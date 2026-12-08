@@ -359,6 +359,7 @@ final class Database {
         private var _studentByID: [String: Student]?
         private var _settings: [String: String]?
         private var _privacy: (subjects: Set<String>, devotion: Bool)?
+        private var _eventsByDate: [String: [EventItem]]?
 
         /// Colour maths (contrast search) is a pure function of the colour, so it is kept for good.
         private var toneByHex: [String: Tone] = [:]
@@ -368,8 +369,10 @@ final class Database {
             switch t {
             case .periods: _periods = nil; _periodByNumber = nil
             case .subjects: _subjects = nil; _subjectByName = nil
-            case .terms: _terms = nil; _termsSorted = nil
-            case .nonteaching: _nonTeachingLabels = nil
+            // Repeating events skip days off and the gaps between terms, so those tables rebuild them too.
+            case .terms: _terms = nil; _termsSorted = nil; _eventsByDate = nil
+            case .nonteaching: _nonTeachingLabels = nil; _eventsByDate = nil
+            case .events: _eventsByDate = nil
             case .dayoverrides: _overrides = nil
             case .dayplan: _dayPlan = nil
             case .timetable: _timetable = nil; _timetableSubjects = nil
@@ -500,6 +503,14 @@ final class Database {
             cached(&_settings) {
                 Dictionary(rows(.settings).map { ($0.s("key"), $0.s("value")) }, uniquingKeysWith: { first, _ in first })
             }
+        }
+
+        /// Every event, repeats worked out, by date. Each day's list is in time order, all-day events first.
+        var eventsByDate: [String: [EventItem]] {
+            if let v = _eventsByDate { return v }
+            let v = database.expandEvents(rows(.events))
+            _eventsByDate = v
+            return v
         }
 
         var privacy: (subjects: Set<String>, devotion: Bool) {

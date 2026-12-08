@@ -100,6 +100,7 @@ extension Database {
         .units: ("Delete Unit", "Unit deleted"),
         .todo: ("Delete To-Do", "To-do deleted"),
         .dottl: ("Delete DOTTL Entry", "Entry deleted"),
+        .events: ("Delete Event", "Event deleted"),
     ]
 
     func deleteRow(_ t: TableName, id: String) {
