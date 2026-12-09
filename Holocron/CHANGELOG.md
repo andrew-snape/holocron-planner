@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.41
+
+- The Events screen now looks like Apple's Calendar: the month and year large at the top, a full-width month with the days either side in grey, weekends shaded, all-day events as coloured bars and timed events with their time.
+- Days off and day types from Settings show at the top of each day.
+- Click an event to change it in a small window beside it, or double-click a day to add one. Click away and your change is kept. Edit, then Undo takes it back.
+- Arrow keys move between days, and Return adds an event on the selected day.
+- Events can run over several days, such as a camp. Tick All day and set the To date. The bar runs across the days, as in Apple's Calendar. There is a new Camp kind, which switches All day on.
+
 ## 1.40
 
 - Events. Add assemblies, yard duty, staff meetings, excursions, due dates and more, with a time or all day. Find them under Plan, then Events, which shows a month at a time and the next two weeks.

@@ -385,8 +385,9 @@ enum AIGuide {
             recipe("Add an event", [
                 "Make a new unique `id`. Add a row with the `date`, the `start` and `end` as 24 hour times (both empty for all day), a short `title`, a `kind` from the allowed list (\(Lists.eventKinds.map { "`\($0)`" }.joined(separator: ", "))) and an optional `note`.",
                 "To repeat it, set `repeat` to `weekly`, `weekA` (Week A only) or `weekB` (Week B only), and `until` to the last date. It repeats on the weekday of `date`, on school days only. An empty `until` means the end of that term.",
-                "Leave `repeat` and `until` empty for a one-off event. Use `dayoverrides.csv` for a whole day that does not follow the timetable, such as a camp.",
-            ], .events, "mh2k5g7h8i9j,2026-10-14,10:50,11:20,Yard duty (oval),\(Lists.eventKinds[2]),,weekA,2026-12-18")
+                "Leave `repeat` and `until` empty for a one-off event.",
+                "For an event over several days, such as a camp, leave `start` and `end` empty, put the first day in `date` and the last day in `last_date`, and leave `repeat` empty. It shows on every day in between. To stop the timetable on those days as well, add a `dayoverrides.csv` row with type `Camp` for each school day.",
+            ], .events, "mh2k5g7h8i9j,2026-10-14,10:50,11:20,Yard duty (oval),\(Lists.eventKinds[2]),,weekA,2026-12-18,")
 
             recipe("Add duties other than teaching (DOTTL) hours", [
                 "Make a new unique `id`. Add a row with the `date`, a `type` from the allowed list (\(Lists.dottlTypes.map { "`\($0)`" }.joined(separator: ", "))), the `minutes` as a whole number and a short `note`.",
@@ -477,7 +478,7 @@ enum AIGuide {
         case .needs: return "What the class needs today, shown on the Class screen's Welcome board. One row per item, by date."
         case .docs: return "Links to files for a day, shown on the Class screen's Welcome board. `path` is where the file sits on this Mac and `bookmark` lets Holocron find it if it moves. The file itself is never copied or changed. Private to the student folder."
         case .prompts: return "Question prompts shown on the Class screen's Welcome board, one per row, in the order they are shown."
-        case .events: return "Events inside a school day, such as assemblies, yard duty, meetings and excursions. `start` and `end` are 24 hour times, or both empty for all day. `repeat` is empty, `weekly`, `weekA` or `weekB`, up to `until`."
+        case .events: return "Events inside a school day, such as assemblies, yard duty, meetings and excursions. `start` and `end` are 24 hour times, or both empty for all day. `repeat` is empty, `weekly`, `weekA` or `weekB`, up to `until`. `last_date` makes an all-day event run over several days, such as a camp."
         case .settings: return "Holocron's own key and value settings, such as which subjects are private, and `schema_version`, the file layout version. Leave this file alone."
         }
     }

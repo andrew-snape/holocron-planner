@@ -53,7 +53,7 @@ For an AI assistant that has to edit a teacher's live files, the operational sou
 | `devotion.csv` | `date`, `theme`, `scripture`, `time`, `domain`, `profile`, `focus`, `greeting`, `values`, `reading`, `message`, `questions`, `prayer`, `primer_name`, `primer`, `primer_note`, `went_well`, `transition` | One devotion or Circle Time script per date. Easiest to edit in the app. |
 | `quotes.csv` | `date`, `quote`, `artist`, `band`, `source` | Quotes for the Today card. `date` is used as the key for the quote on show. |
 | `units.csv` | `id`, `title`, `theme`, `central_idea`, `lines`, `concepts`, `related`, `atl`, `profile`, `start`, `end`, `notes`, `reflection` | A unit of inquiry. `theme` is one of `PYP.themes`. `lines` is one line per line of inquiry. `concepts` come from `PYP.keyConcepts`. `start` and `end` are dates (may be empty). |
-| `events.csv` | `id`, `date`, `start`, `end`, `title`, `kind`, `note`, `repeat`, `until` | Unreleased. An event inside a school day, kept in the class folder (titles can name students). `start` and `end` are `HH:mm`, both empty for all day. `kind` is one of `Lists.eventKinds`. `repeat` is empty, `weekly`, `weekA` or `weekB`: a series falls on the weekday of `date`, on school days only (no weekends, `nonteaching` days or dates outside a term), up to `until`, or to the end of the first date's term when `until` is empty. A one-off event shows on its date whatever kind of day it is. Key is `id`. |
+| `events.csv` | `id`, `date`, `start`, `end`, `title`, `kind`, `note`, `repeat`, `until`, `last_date` | Unreleased. An event inside a school day, kept in the class folder (titles can name students). `start` and `end` are `HH:mm`, both empty for all day. `kind` is one of `Lists.eventKinds`. `repeat` is empty, `weekly`, `weekA` or `weekB`: a series falls on the weekday of `date`, on school days only (no weekends, `nonteaching` days or dates outside a term), up to `until`, or to the end of the first date's term when `until` is empty. A one-off event shows on its date whatever kind of day it is. `last_date` (Unreleased) makes an all-day event run every day from `date` to `last_date`, weekends included, such as a camp; it does not repeat. Key is `id`. |
 
 ### Student tables (private)
 
@@ -115,7 +115,7 @@ For an AI assistant that has to edit a teacher's live files, the operational sou
 | `Lists.rubricLevels` | Working Towards, At Standard, Working Beyond |
 | `Lists.dayTypes` | Normal, Camp, Sports carnival, Excursion, Pupil free day, Other |
 | `Lists.dottlTypes` | Meeting, Parent teacher, Professional development, Camp, Yard duty, Wellbeing, Behaviour, Planning, Other |
-| `Lists.eventKinds` | Assembly, Staff meeting, Yard duty, Incursion, Excursion, Parent meeting, Due date, Special day, Other |
+| `Lists.eventKinds` | Assembly, Staff meeting, Yard duty, Incursion, Excursion, Camp, Parent meeting, Due date, Special day, Other |
 | `Lists.eventRepeats` | (empty), weekly, weekA, weekB |
 | `Lists.planNoteTypes` | ILP goal, ILP review, SSG meeting, NCCD adjustment, NCCD evidence |
 | `Lists.noBump` | Circle Time, Devotion (never pushed or pulled) |

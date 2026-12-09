@@ -93,7 +93,7 @@ enum TableName: String, CaseIterable {
         case .needs:         return ["id", "date", "item"]
         case .docs:          return ["id", "date", "title", "path", "bookmark"]
         case .prompts:       return ["id", "prompt"]
-        case .events:        return ["id", "date", "start", "end", "title", "kind", "note", "repeat", "until"]
+        case .events:        return ["id", "date", "start", "end", "title", "kind", "note", "repeat", "until", "last_date"]
         }
     }
 }
@@ -126,7 +126,7 @@ enum Lists {
     static let dottlTypes = ["Meeting", "Parent teacher", "Professional development", "Camp",
                              "Yard duty", "Wellbeing", "Behaviour", "Planning", "Other"]
     static let planNoteTypes = ["ILP goal", "ILP review", "SSG meeting", "NCCD adjustment", "NCCD evidence"]
-    static let eventKinds = ["Assembly", "Staff meeting", "Yard duty", "Incursion", "Excursion",
+    static let eventKinds = ["Assembly", "Staff meeting", "Yard duty", "Incursion", "Excursion", "Camp",
                              "Parent meeting", "Due date", "Special day", "Other"]
     /// The `repeat` values in events.csv. Empty means the event does not repeat.
     static let eventRepeats = ["", "weekly", "weekA", "weekB"]

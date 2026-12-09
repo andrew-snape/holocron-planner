@@ -479,7 +479,7 @@ enum CSVGuide {
         case .prompts:
             return "One question per row, in the order they are shown. id must be unique and prompt is the question."
         case .events:
-            return "One row per event, or per repeating series. id must be unique. date is yyyy-mm-dd. start and end are 24 hour times such as 10:50, or both empty for all day. kind is one of: " + Lists.eventKinds.joined(separator: ", ") + ". repeat is empty, weekly, weekA or weekB. A repeat falls on the weekday of date, on school days only, up to until (yyyy-mm-dd), or to the end of that term when until is empty."
+            return "One row per event, or per repeating series. id must be unique. date is yyyy-mm-dd. start and end are 24 hour times such as 10:50, or both empty for all day. kind is one of: " + Lists.eventKinds.joined(separator: ", ") + ". repeat is empty, weekly, weekA or weekB. A repeat falls on the weekday of date, on school days only, up to until (yyyy-mm-dd), or to the end of that term when until is empty. last_date, for an all-day event only, makes it run every day from date to last_date, such as a camp; it does not repeat."
         case .lessonsprivate, .settings:
             return ""
         }

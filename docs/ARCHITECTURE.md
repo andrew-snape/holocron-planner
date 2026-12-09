@@ -249,7 +249,7 @@ Line counts are approximate. Paths are relative to the repository root.
 | `Holocron/Views/Theme.swift` | Colours, card style and shared small views, including `NoteBox` (with `scannable` for Scan text…). |
 | `Holocron/Views/RootView.swift` | Window, sidebar with mini calendar, folder banner and setup, sheet and detail routers. |
 | `Holocron/Views/TodayView.swift` | Today list, quote card, to-do panel (plain-words due dates through `TodoParse`), events panel, birthdays. |
-| `Holocron/Views/EventsView.swift` | Events screen (month grid, selected day, next two weeks), `EventSheet`, `EventsPanel` for Today, `EventStyle`. |
+| `Holocron/Views/EventsView.swift` | Events screen (Apple Calendar style month grid, popovers anchored to a day or event), `EventEditor` (popover saves on close, sheet keeps Save and Cancel), `EventSheet`, `EventsPanel` for Today, `EventStyle`. |
 | `Holocron/Views/WeekView.swift` | Week grid, slot cells, drag to swap, subject filter. |
 | `Holocron/Views/TermUnitsDevotion.swift` | Term grid and stats, units of inquiry, devotion scripts. |
 | `Holocron/Views/ClassScreen.swift` | Class screen (Welcome board or lesson, `ClassMode`, follows the bell), shared timer, work modes, First Then Next steps, Now and Next strip. |

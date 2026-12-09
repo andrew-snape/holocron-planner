@@ -6,7 +6,9 @@ import Foundation
 // events.csv is one event, or a series when `repeat` is set. A series runs on the weekday of `date`,
 // every week, or only in Week A or Week B, up to `until` (or to the end of that term when `until` is
 // empty). A repeat lands on school days only, so it skips weekends, days off and the gaps between
-// terms. A one-off event shows on its date whatever kind of day it is.
+// terms. A one-off event shows on its date whatever kind of day it is. An all-day event with a
+// `last_date` after `date` (a camp, say) runs every day from one to the other, weekends included,
+// and does not repeat.
 
 /// One event on one date. A repeating row gives one of these for each date it falls on.
 struct EventItem: Identifiable, Equatable {
@@ -20,12 +22,16 @@ struct EventItem: Identifiable, Equatable {
     var note: String
     var repeatRule: String
     var until: String
+    /// The first and last day of a multi-day event. Both equal `date` for a one-day event.
+    var firstDate: String = ""
+    var lastDate: String = ""
 
     var id: String { rowID + "|" + date }
+    var isMultiDay: Bool { !lastDate.isEmpty && lastDate > firstDate }
     var isAllDay: Bool { hm(start) == nil }
     var repeats: Bool { !repeatRule.isEmpty }
-    /// Minutes after midnight, for sorting. All-day events come first.
-    var sortMinutes: Int { hm(start) ?? -1 }
+    /// Minutes after midnight, for sorting. Multi-day events come first, then all-day, then by time.
+    var sortMinutes: Int { isMultiDay ? -2 : (hm(start) ?? -1) }
 }
 
 enum EventRepeat {
@@ -73,10 +79,17 @@ extension Database {
             let first = r.s("date")
             guard Cal.parts(first) != nil, !r.s("title").trimmed.isEmpty || !r.s("kind").isEmpty else { continue }
             let rule = Lists.eventRepeats.contains(r.s("repeat")) ? r.s("repeat") : ""
+            let last = r.s("last_date")
+            let span = hm(r.s("start")) == nil && Cal.parts(last) != nil && last > first
             func item(_ d: String) -> EventItem {
                 EventItem(rowID: r.s("id"), date: d, start: r.s("start"), end: r.s("end"),
                           title: r.s("title"), kind: r.s("kind"), note: r.s("note"),
-                          repeatRule: rule, until: r.s("until"))
+                          repeatRule: span ? "" : rule, until: span ? "" : r.s("until"),
+                          firstDate: first, lastDate: span ? last : first)
+            }
+            if span {
+                for d in Cal.dates(from: first, through: last) { out[d, default: []].append(item(d)) }
+                continue
             }
             if rule.isEmpty {
                 out[first, default: []].append(item(first))
@@ -97,27 +110,32 @@ extension Database {
         for (d, list) in out {
             out[d] = list.sorted {
                 $0.sortMinutes != $1.sortMinutes ? $0.sortMinutes < $1.sortMinutes
+                    : $0.firstDate != $1.firstDate ? $0.firstDate < $1.firstDate
                     : $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending
             }
         }
         return out
     }
 
-    /// Adds an event, or changes the one with the same id. Blank times mean all day.
+    /// Adds an event, or changes the one with the same id. Blank times mean all day. Undo takes it back,
+    /// because the Events popover saves when it closes, as Apple's Calendar does.
     func saveEvent(_ row: Row) {
         var r = row
         if r.s("id").isEmpty { r["id"] = uid() }
         let id = r.s("id")
-        if rows(.events).contains(where: { $0.s("id") == id }) {
-            update(.events, where: { $0.s("id") == id }) { old in
-                for k in TableName.events.header { old[k] = r.s(k) }
+        let exists = rows(.events).contains(where: { $0.s("id") == id })
+        withUndo(exists ? "Change Event" : "Add Event", done: exists ? "Event changed" : "Event added", tables: [.events]) {
+            if exists {
+                update(.events, where: { $0.s("id") == id }) { old in
+                    for k in TableName.events.header { old[k] = r.s(k) }
+                }
+            } else {
+                var clean: Row = [:]
+                for k in TableName.events.header { clean[k] = r.s(k) }
+                append(.events, clean)
             }
-        } else {
-            var clean: Row = [:]
-            for k in TableName.events.header { clean[k] = r.s(k) }
-            append(.events, clean)
+            touch(.events)
         }
-        touch(.events)
     }
 
     /// Deletes an event and every date of its series. Undo puts it back.
