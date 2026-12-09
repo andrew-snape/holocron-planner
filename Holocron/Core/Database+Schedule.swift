@@ -36,6 +36,21 @@ extension Database {
         dayIdx(date) < 5 && termOf(date) != nil && !isNonTeaching(date)
     }
 
+    /// Why the timetable is not running on a date, if it is not: a day off, a camp or carnival,
+    /// or a date outside every term. Nil on a normal school day. Used by the Week grid and Print Week.
+    func dayNote(_ date: String) -> String? {
+        if isNonTeaching(date) {
+            let l = nonTeachingLabel(date)
+            return l.isEmpty ? "No school" : l
+        }
+        if let ov = overrideOf(date), !ov.s("type").isEmpty, ov.s("type") != "Normal" {
+            let n = ov.s("note")
+            return n.isEmpty ? ov.s("type") : ov.s("type") + ": " + n
+        }
+        if termOf(date) == nil { return "Holidays" }
+        return nil
+    }
+
     /// A school day where the timetable runs as normal (no camp, carnival and so on).
     func runsNormally(_ date: String) -> Bool {
         let ov = overrideOf(date)
@@ -103,6 +118,15 @@ extension Database {
     func changeSubjectStanding(date: String, per: Int, subject: String) {
         let wk = weekLetter(date) ?? "A"
         setSlot(week: wk, day: dayIdx(date), per: per, subject: subject)
+        clearDayPlanQuiet(date, per)
+        syncLessonSubject(date, per, subject)
+        touch(.dayplan)
+    }
+
+    /// Change one slot in both Week A and Week B of the standing timetable, for a lesson that is
+    /// the same every week.
+    func changeSubjectEveryWeek(date: String, per: Int, subject: String) {
+        for wk in ["A", "B"] { setSlot(week: wk, day: dayIdx(date), per: per, subject: subject) }
         clearDayPlanQuiet(date, per)
         syncLessonSubject(date, per, subject)
         touch(.dayplan)

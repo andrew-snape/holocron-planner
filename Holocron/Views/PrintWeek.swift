@@ -196,18 +196,7 @@ private struct PrintCell: View {
     let showIntentions: Bool
 
     /// Why the timetable is not running on this day, if it is not (camp, carnival, a day off).
-    private var dayNote: String? {
-        if db.isNonTeaching(date) {
-            let l = db.nonTeachingLabel(date)
-            return l.isEmpty ? "No school" : l
-        }
-        if let ov = db.overrideOf(date), !ov.s("type").isEmpty, ov.s("type") != "Normal" {
-            let n = ov.s("note")
-            return n.isEmpty ? ov.s("type") : ov.s("type") + ": " + n
-        }
-        if db.termOf(date) == nil { return "Not in term" }
-        return nil
-    }
+    private var dayNote: String? { db.dayNote(date) }
 
     var body: some View {
         if let note = dayNote {

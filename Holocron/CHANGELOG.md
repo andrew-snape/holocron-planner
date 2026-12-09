@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.43
+
+- The Week grid no longer shows the timetable in the holidays, on days off or on camp and carnival days. Each of those days shows a grey note, such as Holidays or Labour Day. A lesson already planned for that date still shows. Right-click a slot and choose Change Subject to put a lesson on one of those days.
+- Print Week says Holidays instead of Not in term.
+- Change subject has a new Every week button. It changes the slot in Week A and Week B at once, for lessons that are the same every week.
+
 ## 1.42
 
 - The Week grid shows each day's events under the day's name. Click one to change it.

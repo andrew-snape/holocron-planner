@@ -99,7 +99,7 @@ struct ChangeSheet: View {
         let db = model.db
         let wk = db.weekLetter(date) ?? "A"
         SheetFrame(title: "Change subject", subtitle: slotTitle(model, date, per) + " · Week \(wk)",
-                   cancelTitle: "Cancel") {
+                   width: 560, cancelTitle: "Cancel") {
             VStack(alignment: .leading, spacing: 4) {
                 FieldLabel(text: "Subject")
                 Picker("", selection: $subject) {
@@ -108,7 +108,7 @@ struct ChangeSheet: View {
                 }
                 .labelsHidden()
             }
-            Text("\u{201C}This date only\u{201D} leaves the standing timetable alone. \u{201C}Every \(wk) week\u{201D} changes the standing timetable from now on.")
+            Text("\u{201C}This date only\u{201D} leaves the standing timetable alone. \u{201C}Every \(wk) week\u{201D} changes the standing timetable for Week \(wk). \u{201C}Every week\u{201D} changes it for Week A and Week B.")
                 .font(.caption1).foregroundStyle(Color.ink2)
             HStack {
                 Button("This date only") {
@@ -120,6 +120,11 @@ struct ChangeSheet: View {
                 Button("Every \(wk) week") {
                     db.changeSubjectStanding(date: date, per: per, subject: subject)
                     model.showToast("Standing timetable updated")
+                    dismiss()
+                }
+                Button("Every week") {
+                    db.changeSubjectEveryWeek(date: date, per: per, subject: subject)
+                    model.showToast("Changed for every week")
                     dismiss()
                 }
                 if db.isMoved(date, per) {

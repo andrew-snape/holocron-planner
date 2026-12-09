@@ -196,6 +196,18 @@ struct SlotCell: View {
 
     var body: some View {
         let db = model.db
+        // Holidays, days off and camps show a quiet note instead of the timetable. A lesson or
+        // one-off change already saved for that date still shows, so nothing is hidden.
+        if let note = db.dayNote(date), db.content(date, period.period).isEmpty, !db.isMoved(date, period.period) {
+            DayOffCell(date: date, day: day, period: period, colW: colW, note: note,
+                       isFirst: period.period == db.periods.first?.period)
+        } else {
+            slot
+        }
+    }
+
+    @ViewBuilder private var slot: some View {
+        let db = model.db
         let pn = period.period
         let subj = db.plannedSubject(date, pn, fallbackWeek: wk)
         let moved = db.isMoved(date, pn)
@@ -319,5 +331,39 @@ struct SlotCell: View {
             model.sheet = .swap(a: a, b: ref)
             return true
         } isTargeted: { targeted = $0 }
+    }
+}
+
+/// A Week grid slot on a day with no timetable: the holidays, a day off, or a camp or carnival.
+/// The first period names the day. Change Subject still puts a lesson on it for that date.
+struct DayOffCell: View {
+    @Environment(AppModel.self) private var model
+    var date: String
+    var day: Int
+    var period: Period
+    var colW: CGFloat
+    var note: String
+    var isFirst: Bool
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            Color.fill
+            if isFirst {
+                Text(note)
+                    .font(.labelSemibold)
+                    .foregroundStyle(Color.ink2)
+                    .lineLimit(3)
+                    .padding(8)
+            }
+        }
+        .frame(width: colW, alignment: .topLeading)
+        .frame(minHeight: 92, maxHeight: .infinity, alignment: .topLeading)
+        .overlay((date == todayISO() ? Color.appBlue.opacity(0.07) : Color.clear).allowsHitTesting(false))
+        .clipShape(RoundedRectangle(cornerRadius: Radius.inset, style: .continuous))
+        .contextMenu {
+            Button("Change Subject…") { model.sheet = .change(date: date, per: period.period) }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(note), \(Cal.weekdayLong[day]), period \(period.period)")
     }
 }
