@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.42
+
+- The Week grid shows each day's events under the day's name. Click one to change it.
+- Print Week lists each day's events above the timetable. Parent meetings are left off, as the page may go to a relief teacher.
+
 ## 1.41
 
 - The Events screen now looks like Apple's Calendar: the month and year large at the top, a full-width month with the days either side in grey, weekends shaded, all-day events as coloured bars and timed events with their time.

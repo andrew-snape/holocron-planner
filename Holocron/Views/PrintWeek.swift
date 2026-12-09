@@ -97,7 +97,14 @@ struct PrintableWeek: View {
         let size = PrintWeekPage.size
         let colW = (size.width - 2 * margin - labelW - 5 * gap) / 5
         let count = CGFloat(max(ps.count, 1))
-        let spare = size.height - 2 * margin - headerH - dayRowH - footerH - gap * (count + 2)
+        // Events print under each day's name. Parent meetings are left off, because the page is often
+        // handed to a relief teacher and a title can name a family.
+        // Same check as AppModel.isEnabled (ModuleSettings.swift); the page has no AppModel.
+        let eventsOn = (db.setting(NavItem.events.settingKey) ?? "").lowercased() != "off"
+        let dayEvents = (0..<5).map { i in eventsOn ? db.events(on: addDays(mon, i)).filter { $0.kind != "Parent meeting" } : [] }
+        let eventLines = min(4, dayEvents.map { $0.count }.max() ?? 0)
+        let eventsH: CGFloat = eventLines == 0 ? 0 : CGFloat(eventLines) * 12 + 2
+        let spare = size.height - 2 * margin - headerH - dayRowH - eventsH - footerH - gap * (count + (eventLines == 0 ? 2 : 3))
         let rowH = max(36, spare / count)
 
         VStack(alignment: .leading, spacing: gap) {
@@ -120,6 +127,26 @@ struct PrintableWeek: View {
                         Text(shortDate(d)).font(.system(size: 10))
                     }
                     .frame(width: colW, height: dayRowH, alignment: .leading)
+                }
+            }
+
+            if eventLines > 0 {
+                HStack(alignment: .top, spacing: gap) {
+                    Text("Events").font(.system(size: 9.5, weight: .semibold))
+                        .frame(width: labelW, alignment: .leading)
+                    ForEach(0..<5, id: \.self) { i in
+                        let list = dayEvents[i]
+                        let room = list.count > eventLines ? eventLines - 1 : eventLines
+                        VStack(alignment: .leading, spacing: 1) {
+                            ForEach(list.prefix(room)) { e in
+                                Text(printLine(e)).font(.system(size: 9)).lineLimit(1)
+                            }
+                            if list.count > room {
+                                Text("and \(list.count - room) more").font(.system(size: 8.5)).foregroundStyle(Color.ink2)
+                            }
+                        }
+                        .frame(width: colW, height: eventsH, alignment: .topLeading)
+                    }
                 }
             }
 
@@ -151,6 +178,12 @@ struct PrintableWeek: View {
         .padding(margin)
         .frame(width: size.width, height: size.height, alignment: .topLeading)
         .background(Color.white)
+    }
+
+    /// "10:50 Yard duty (oval)", or the title alone for an all-day event.
+    private func printLine(_ e: EventItem) -> String {
+        let t = EventStyle.compactTime(e.start)
+        return (t.isEmpty ? "" : t + " ") + EventStyle.title(e)
     }
 }
 

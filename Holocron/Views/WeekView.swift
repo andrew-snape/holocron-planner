@@ -90,6 +90,16 @@ struct WeekGrid: View {
                     .frame(width: colW, alignment: .leading)
                 }
             }
+            // The week's events under each day's name, when Events is on and the week has any.
+            if model.isEnabled(.events), (0..<5).contains(where: { db.hasEvents(addDays(mon, $0)) }) {
+                GridRow {
+                    Color.clear.frame(width: WeekGrid.labelW, height: 1)
+                    ForEach(0..<5, id: \.self) { i in
+                        WeekEventList(date: addDays(mon, i))
+                            .frame(width: colW, alignment: .topLeading)
+                    }
+                }
+            }
             ForEach(Array(ps.enumerated()), id: \.element.id) { idx, p in
                 GridRow {
                     VStack(alignment: .leading, spacing: 2) {
@@ -116,6 +126,57 @@ struct WeekGrid: View {
                         .gridCellColumns(5)
                     }
                 }
+            }
+        }
+    }
+}
+
+/// A day's events in the Week grid, under the day's name: up to three, then "2 more". Click one to change it.
+struct WeekEventList: View {
+    @Environment(AppModel.self) private var model
+    var date: String
+
+    var body: some View {
+        let list = model.db.events(on: date)
+        VStack(alignment: .leading, spacing: 3) {
+            ForEach(list.prefix(3)) { e in
+                let tint = EventStyle.colour(e.kind)
+                Button { model.sheet = .event(id: e.rowID, date: e.date) } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: EventStyle.symbol(e.kind))
+                            .font(.tiny)
+                            .foregroundStyle(tint)
+                            .frame(width: 14)
+                        if !e.isAllDay {
+                            Text(EventStyle.compactTime(e.start)).font(.small).foregroundStyle(Color.ink2).lineLimit(1).layoutPriority(-1)
+                        }
+                        Text(EventStyle.title(e)).font(.label).lineLimit(1)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, 5)
+                    .padding(.vertical, 2)
+                    .background(tint.opacity(0.12))
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.tiny, style: .continuous))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(EventStyle.title(e) + ", " + EventStyle.time(e))
+                .accessibilityLabel(EventStyle.title(e) + ", " + EventStyle.time(e))
+            }
+            if list.count > 3 {
+                Button {
+                    model.nav = .events
+                } label: {
+                    Text("and \(list.count - 3) more")
+                        .padding(.leading, 5)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .font(.label)
+                .foregroundStyle(Color.ink2)
+                .help("Open Events to see them all")
+                .accessibilityLabel("\(list.count - 3) more events, open Events")
             }
         }
     }
