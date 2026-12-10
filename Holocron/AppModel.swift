@@ -189,6 +189,11 @@ final class AppModel {
     var scheduleGaps = ScheduleGaps(subjects: [], periods: [])
     /// Sheets and tasks that must finish before another class opens, such as an import or a year end.
     var classHolds: [UUID: String] = [:]
+    /// What is typed on Mark class, Mark a task. Kept here rather than in the screen so it survives
+    /// switching to Markbook or another screen. Memory only, emptied when another class opens.
+    var markDraft = MarkDraft()
+    /// Goes up when results were read again from the folder, so Mark class shows them.
+    var markReload = 0
 
     // Toast
     var toast: String? = nil
@@ -234,6 +239,10 @@ final class AppModel {
     /// What each file looked like when it was last read or written, so a reload can skip the files
     /// nobody has touched.
     @ObservationIgnored private var fileSigs: [TableName: DataFolder.Signature] = [:]
+    /// Watches the open class's folders so changes made elsewhere appear without pressing Reload.
+    @ObservationIgnored private var watcher: FolderWatch?
+    /// Set when the folder changed while Holocron was busy saving or asking a question. Tried again shortly.
+    @ObservationIgnored private var retryReload: DispatchWorkItem?
     /// Saves run on this queue, one after another, so a slow disk never freezes the window.
     @ObservationIgnored private let writeQueue = DispatchQueue(label: "au.holocron.save", qos: .utility)
     @ObservationIgnored private var inFlight = 0
@@ -296,6 +305,7 @@ final class AppModel {
             self?.updater.checkIfDue()
         }
         NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.watcher?.stop()
             self?.flushNow(wait: true)
         }
     }
@@ -478,6 +488,7 @@ final class AppModel {
         if sheet != nil || showSetup { return "Close the open sheet first." }
         if let h = classHolds.values.sorted().first { return "Finish \(h) first." }
         if !mergeConflicts.isEmpty { return "Answer the questions about changed files first." }
+        if !markDraft.unsaved.isEmpty { return "Choose a subject and a task in Mark class so your marking is saved." }
         if saveProblem != nil { return "Some changes have not been saved yet." }
         return nil
     }
@@ -551,6 +562,7 @@ final class AppModel {
         noPhoto.removeAll()
         photoVersion += 1
         selectedStudent = nil
+        markDraft = MarkDraft()
         termKey = ""
         termSubject = ""
         lastLessonSubject = ""
@@ -705,6 +717,13 @@ final class AppModel {
                     && fileSigs[.lessonsprivate] == folder.signature(.lessonsprivate)
             }
             if unchanged { continue }
+            if !force, !previouslyBad.contains(t.rawValue), fileSigs[t] != nil {
+                // Read again because the file changed. A file that has just gone, or is empty while
+                // Holocron holds rows, is most likely being replaced by another program right now. Keep
+                // what is in memory and look again at the next change, rather than making a blank file.
+                if sig == nil { continue }
+                if sig?.size == 0, !db.rows(t).isEmpty { continue }
+            }
             // settings.csv was already reported by readPrivacy, so it is not reported twice.
             if t == .settings, privacyProblem != nil { continue }
             switch folder.read(t) {
@@ -735,6 +754,7 @@ final class AppModel {
         refreshSiriVocabulary()
         refreshScheduleGaps()
 
+        watchFolder()
         if folderThere { writeAIGuides() }
         if folderThere { migrateSchemaIfNeeded() }
         if folderThere { findConflictCopies() }
@@ -765,6 +785,55 @@ final class AppModel {
         guard pending.isEmpty, inFlight == 0, mergeConflicts.isEmpty else { return }
         guard folder.exists() else { folderOK = false; return }
         loadAll(force: false)
+    }
+
+    // MARK: Watching the folder
+
+    /// Starts watching the open class folder and the school folder, or moves the watch when they change.
+    /// Holocron's own saves also show up as changes, and are skipped because their file signatures match.
+    private func watchFolder() {
+        guard folderOK || folder.exists() else { watcher?.stop(); watcher = nil; return }
+        var roots = [folder.url.standardizedFileURL]
+        if let p = folder.plannerURL?.standardizedFileURL, p.path != roots[0].path { roots.append(p) }
+        if let w = watcher, w.isRunning, w.roots == roots { return }
+        watcher?.stop()
+        retryReload?.cancel()
+        let epoch = classEpoch
+        watcher = FolderWatch(roots: roots, fileNames: Set(TableName.allCases.map { $0.rawValue + ".csv" })) { [weak self] in
+            guard let self, self.classEpoch == epoch else { return }
+            self.folderChanged()
+        }
+    }
+
+    /// A table file changed outside Holocron, or Holocron saved one. Reads changed files again when it is
+    /// safe to: nothing waiting to be saved, no save under way, no questions about changed files, and no
+    /// import, year end or other task that is reading the files. Otherwise it tries again shortly.
+    private func folderChanged() {
+        retryReload?.cancel()
+        retryReload = nil
+        // Sheets hold copies of rows while they are open, and typed marks wait for a task, so neither
+        // has its rows swapped underneath it.
+        let busy = !pending.isEmpty || inFlight > 0 || !mergeConflicts.isEmpty || !classHolds.isEmpty
+            || sheet != nil || !markDraft.unsaved.isEmpty
+        if busy {
+            let epoch = classEpoch
+            let w = DispatchWorkItem { [weak self] in
+                guard let self, self.classEpoch == epoch else { return }
+                self.folderChanged()
+            }
+            retryReload = w
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: w)
+            return
+        }
+        // Holocron's own saves come through here too. Their signatures already match, so skip the reload.
+        let anyChanged = !badLoads.isEmpty || TableName.allCases.contains { folder.signature($0) != fileSigs[$0] }
+        guard anyChanged else { return }
+        let before = fileSigs
+        reloadIfIdle()
+        if fileSigs != before, folderOK {
+            if fileSigs[.assessments] != before[.assessments] || fileSigs[.taskdone] != before[.taskdone] { markReload += 1 }
+            showToast("Updated with changes from the folder")
+        }
     }
 
     var folderLabel: String {

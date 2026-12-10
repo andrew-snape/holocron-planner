@@ -13,6 +13,9 @@ struct DictateSheet: View {
     @State private var notes: [SortedNote] = []
     @State private var sorting: Task<Void, Never>? = nil
     @State private var sortError = ""
+    /// The notes as they were when sorted, so going back only asks when they have been changed.
+    @State private var sortedNotes: [SortedNote] = []
+    @State private var askBack = false
 
     var body: some View {
         let db = model.db
@@ -63,6 +66,12 @@ struct DictateSheet: View {
             // Keep whatever was heard, after Stop and after a failure alike.
             if s == .idle || { if case .failed = s { return true }; return false }() { transcript = dictation.text }
         }
+        .confirmationDialog("Go back to the words?", isPresented: $askBack) {
+            Button("Go back", role: .destructive) { notes = [] }
+            Button("Keep editing", role: .cancel) {}
+        } message: {
+            Text("Your changes to the sorted notes will be lost. The words you dictated are kept.")
+        }
         .onDisappear {
             dictation.cancel()
             sorting?.cancel()
@@ -72,6 +81,7 @@ struct DictateSheet: View {
 
     private func useAsOne() {
         notes = [SortedNote(students: [], kind: .lesson, subject: model.nowSubject(), note: transcript.trimmed)]
+        sortedNotes = notes
     }
 
     // MARK: Listening
@@ -144,6 +154,7 @@ struct DictateSheet: View {
                 let found = try await NoteSorter.sort(text, roster: db.roster, subjects: db.subjectNames, lessonNow: model.nowSubject())
                 if Task.isCancelled { return }
                 notes = found.isEmpty ? [SortedNote(students: [], kind: .lesson, subject: model.nowSubject(), note: text)] : found
+                sortedNotes = notes
             } catch {
                 if !Task.isCancelled { sortError = Intelligence.message(for: error) + " You can still use your words as one note." }
             }
@@ -167,7 +178,7 @@ struct DictateSheet: View {
                 .keyboardShortcut(.return, modifiers: .command)
                 .disabled(!ready || notes.isEmpty)
                 .help("Save (Cmd+Return)")
-            Button("Back to the words") { notes = [] }
+            Button("Back to the words") { if notes == sortedNotes { notes = [] } else { askBack = true } }
             Spacer()
         }
         if !ready {

@@ -59,6 +59,8 @@ Apple documentation to read before starting (for whoever does the work, person o
 
 What it would add, in the suggested order:
 
+Items 1 and 2 are done (unreleased). Item 1 uses file system events (`FolderWatch`) rather than `NSFilePresenter`, because a presenter only hears about programs that coordinate, and AI assistants and scripts do not.
+
 1. **Live updates from a partner.** An `NSFilePresenter` on the planner folder and the student folder. iCloud calls `presentedSubitemDidChange(at:)` when a colleague's changed CSV arrives. Run the existing merge and reload then, instead of at the next save or when the app becomes active. Debounce, ignore Holocron's own writes, and skip anything in `badLoads`. Register in `AppModel` when a folder opens and remove the presenter on folder switch and quit (`NSFileCoordinator.removeFilePresenter`). Biggest visible gain.
 2. **Coordinated saves.** Wrap the read, merge and write in `MergedSave` in one `coordinate(writingItemAt:options:.forMerging)` call, still writing with `.atomic` inside it. iCloud's sync process then cannot upload or replace the file midway, which narrows the same-instant clash. It is still not a lock between Macs, so the row merge stays. Coordinated calls block, so keep them on the background save queue, never the main thread. `flushNow(wait: true)` on quit must still finish.
 3. **iCloud conflict versions.** Use `NSFileVersion.unresolvedConflictVersionsOfItem(at:)` to find conflicts directly, instead of spotting copies by name such as `lessons 2.csv`. Copy each version into `Holocron archive/Before merge` first, verify the copy, merge it, and only then mark it resolved. Never remove a version without a verified copy. Keep the name-based check as well, for copies made by other tools.

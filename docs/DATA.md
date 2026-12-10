@@ -142,8 +142,8 @@ Created next to the student folder in `Holocron archive`. Nothing in them is rea
 
 - Edit in Numbers or a text editor. Keep the header row exactly as it is. Do not rename or reorder columns.
 - Keep ids unique and unchanged.
-- Quit Holocron first, or save and reload straight after. Holocron saves a file whenever something changes, so a long edit while the app is open can be overwritten by the app's copy.
-- After editing, press Shift+Cmd+R in Holocron. Only files that changed on disk are re-read. A file that cannot be read is flagged and never overwritten.
+- Quitting Holocron first is safest. If it stays open, it watches the folder and re-reads a changed file about a second after it is written, merging row by row (with a copy in `Holocron archive/Before merge`) if it had a change of its own waiting.
+- Shift+Cmd+R reads every file again. A file that cannot be read is flagged and never overwritten.
 - Keep a copy of the folder first, or use Archive this year.
 - Numbers may change dates (`2026-10-14` becomes a date cell) or drop leading zeros on times. Export as CSV and check the date and time columns.
 

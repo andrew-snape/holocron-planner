@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Mark class saves as you type once a subject and a task are chosen. The Save button and Cmd+S are gone from that screen, and a line under the class shows when it last saved.
+- Mark class keeps what you type when you change the subject, task, date or rubric. Before, choosing a subject could clear the boxes. Results, comments and Done ticks typed before a subject and task are chosen are kept, even if you change screens, and saved as soon as they are chosen.
+- Mark class asks before moving results when you change the subject, task name or date of a task that is already saved.
+- Groups asks before closing when the groups you made have not been saved.
+- Dictate notes asks before going back to the words when you have changed the sorted notes.
+- Holocron watches your class folder and school folder. Changes made elsewhere, by a colleague through iCloud, in Finder or by an AI assistant, show up by themselves within a few seconds. You no longer need to press Reload.
+- Saving uses Apple's file coordination, so iCloud cannot upload or replace a file while Holocron is writing it.
+
 ## 1.43
 
 - The Week grid no longer shows the timetable in the holidays, on days off or on camp and carnival days. Each of those days shows a grey note, such as Holidays or Labour Day. A lesson already planned for that date still shows. Right-click a slot and choose Change Subject to put a lesson on one of those days.

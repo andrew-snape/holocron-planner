@@ -190,8 +190,8 @@ enum AIGuide {
         var L = ["## Before you edit", ""]
         L.append("You may be asked to update the live CSV files in this folder. Follow this checklist first.")
         L.append("")
-        L.append("1. **Ask the teacher to quit Holocron (Cmd+Q) before you edit.** This is the safe way, and quitting saves everything first. Holocron keeps all of its data in memory and, a moment after any change in the app, rewrites the whole file for each table that changed from what it holds. It does not merge and it does not use lock files. If the app saves a table after you have edited that file, the app's version replaces yours, and your edit is lost without warning.")
-        L.append("2. If Holocron has to stay open, make sure the teacher is not typing in it, wait a few seconds for the \"Saved\" message, edit, then press Shift+Cmd+R straight away (File, then Reload from folder) before anything else is done in the app. Holocron also reads changed files when it is switched back to, but only when it has nothing waiting to be saved. Any change made in the app to the same table before it has reloaded will overwrite your edit.")
+        L.append("1. **Quitting Holocron (Cmd+Q) before you edit is still the safest way**, and quitting saves everything first. Holocron keeps its data in memory and, a moment after any change in the app, rewrites the whole file for each table that changed. It does not use lock files.")
+        L.append("2. Holocron can stay open. It watches this folder and reads a changed file again by itself about a second after the last write, so the teacher sees your edit without doing anything. If the app has a change of its own waiting to be saved, it first copies the file into `Holocron archive/Before merge`, then merges the two row by row, and asks the teacher when you both changed the same column of the same row. Even so, make sure the teacher is not typing in that part of the app while you edit, write each file in one go (a whole file, not a line at a time over several seconds), and do not delete a file and write it again later.")
         L.append("3. **Back up first.** Copy each file you will change, for example `lessons.csv` to `lessons.backup.csv` in another folder, or copy the whole folder. Do not leave backup copies inside this folder.")
         L.append("4. Read the current file and its heading row before writing. Work from what is really there, not from the sample rows in this guide.")
         L.append("5. Make the smallest change that does the job, usually adding rows. Save as UTF-8 with the same heading row.")
@@ -426,7 +426,7 @@ enum AIGuide {
     private static func afterEditing(_ kind: Kind) -> [String] {
         var L = ["## After editing", ""]
         L.append("1. Tell the teacher what you changed and which files, and where the backup is.")
-        L.append("2. The teacher reopens Holocron, or if it stayed open presses Shift+Cmd+R (File, then Reload from folder).")
+        L.append("2. If Holocron is open, it shows your change by itself within a few seconds and says \"Updated with changes from the folder\". If it was quit, the teacher opens it again. Shift+Cmd+R (File, then Reload from folder) reads every file again if anything looks out of date.")
         L.append("3. A red banner or a message naming a file means that file could not be read. Holocron has not changed it. Open it, fix the problem or put the backup back, then reload.")
         L.append("4. Check the change shows up:")
         if kind == .planner {

@@ -85,7 +85,9 @@ The rule for failed reads: `AppModel.loadAll` records the table in `badLoads`, a
 - `useFolder` flushes pending saves, switches, clears the photo cache and reloads. `usePlannerFolder` copies planner files the new folder lacks (never overwriting) and reloads.
 - `FolderBanner` shows when the folder is missing or a file could not be read.
 - When the app becomes active it calls `reloadIfIdle`. If nothing is waiting to save, `loadAll(force: false)` re-reads only files whose signature changed since the app last read or wrote them. Shift+Cmd+R forces a full reload.
-- There are no lock files. Two copies of the app, or the app and an editor, can race. The signature check and "reload on focus" are the only guards. See [PROBLEMS.md](PROBLEMS.md), known limitations.
+- `FolderWatch` ([Core/FolderWatch.swift](../Holocron/Core/FolderWatch.swift)) watches the class folder and school folder with file system events and calls `AppModel.folderChanged` once the folder has been quiet for a second. That skips Holocron's own saves (signatures match), waits while saves, merge questions or `classHolds` are busy, then calls `reloadIfIdle`. `loadAll` starts or moves the watch (`watchFolder`), with `classEpoch` captured so an event for the old class never reloads the new one. A non-forced load never makes a blank file for a table it read before: a missing or newly empty file is left for the next change.
+- `saveMerging` runs its read, merge and write inside one `NSFileCoordinator` write for merging. Coordination failing returns `.blocked`, never an uncoordinated write.
+- There are no lock files. Two copies of the app, or the app and an editor, can still race, narrowed by the watch, the signature check and the row merge. See [PROBLEMS.md](PROBLEMS.md), known limitations.
 - Photos live in `photos/<student id>.jpg` in the student folder. They are shrunk to at most 480 pixels and saved as JPEG. Avatars load 256 pixel thumbnails through ImageIO and cache them, and remember students with no photo.
 
 ## The A/B fortnight cycle

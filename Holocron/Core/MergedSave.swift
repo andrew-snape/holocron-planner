@@ -29,8 +29,24 @@ extension DataFolder {
     /// always. If not, the file is copied into "Before merge" (once a day), read again and merged three ways
     /// with `base` (the rows as last seen) and `mine`, then written. If the file changes again while merging,
     /// it is merged once more. A file that cannot be read is never written.
+    ///
+    /// The read, merge and write happen inside one coordinated write (`NSFileCoordinator`, for merging),
+    /// so iCloud and other programs that coordinate do not upload, replace or read the file halfway.
+    /// If coordination fails, nothing is written. Call this on the save queue, never the main thread.
     func saveMerging(_ t: TableName, header: [String], mine: [Row], base: [Row]?, expected: Signature?,
                      now: Date = Date(), calendar: Calendar = .current) -> SaveOutcome {
+        var outcome: SaveOutcome?
+        var problem: NSError?
+        NSFileCoordinator(filePresenter: nil).coordinate(writingItemAt: fileURL(t), options: .forMerging, error: &problem) { _ in
+            outcome = saveMergingNow(t, header: header, mine: mine, base: base, expected: expected, now: now, calendar: calendar)
+        }
+        if let outcome { return outcome }
+        return SaveOutcome(table: t, kind: .blocked("\(t.rawValue).csv was busy and was not saved yet."), rows: mine)
+    }
+
+    /// The save itself, run inside the coordinated write.
+    private func saveMergingNow(_ t: TableName, header: [String], mine: [Row], base: [Row]?, expected: Signature?,
+                                now: Date, calendar: Calendar) -> SaveOutcome {
         var tries = 0
         while tries < 3 {
             tries += 1

@@ -74,7 +74,7 @@ Holocron can keep more than one class. Switch from **File, then Class**. The fil
 
 If a file changes on disk while Holocron has unsaved changes, it merges them row by row when it saves, instead of overwriting. Each merge copies the file into `Holocron archive/Before merge` first.
 
-Edit a CSV in Numbers or a text editor, then press Shift+Cmd+R to reload. Files are written safely (to a temporary file, then swapped in), a file that cannot be read is never overwritten, and a warning shows if the data folder is not connected.
+Edit a CSV in Numbers or a text editor and Holocron shows the change by itself within a few seconds. Shift+Cmd+R reads every file again. Files are written safely (to a temporary file, then swapped in), a file that cannot be read is never overwritten, and a warning shows if the data folder is not connected.
 
 To begin again, use **Start over** in Settings, then Year End. You can clear just the planner (timetable, lessons, terms, subjects and so on) or everything. The current files are moved into a dated folder in `Holocron archive`, next to the data folder, so nothing is lost. Start over clears only the open class. The school folder is never cleared.
 
@@ -84,7 +84,7 @@ To begin again, use **Start over** in Settings, then Year End. You can clear jus
 
 The repository has [AGENTS.md](AGENTS.md), an orientation manual that AI coding assistants such as Codex, Cursor, Copilot, Gemini and Claude look for, and [CLAUDE.md](CLAUDE.md) with extra rules for Claude Code. Documentation is in the [docs](docs) folder.
 
-Holocron also helps an assistant understand your own files. It writes `README-for-AI.md` into each class folder and the school folder. The guide describes each file and its columns, and how to edit them safely. The student folder copy begins with a privacy notice. To use it, ask your assistant to read `README-for-AI.md` in your Holocron folder first, then ask it to make the change. Quit Holocron before an assistant edits the files, or follow the checklist in the guide, then press Shift+Cmd+R in Holocron afterwards.
+Holocron also helps an assistant understand your own files. It writes `README-for-AI.md` into each class folder and the school folder. The guide describes each file and its columns, and how to edit them safely. The student folder copy begins with a privacy notice. To use it, ask your assistant to read `README-for-AI.md` in your Holocron folder first, then ask it to make the change. Quitting Holocron before an assistant edits the files is safest. If it stays open, it picks up the changes by itself.
 
 You can also choose Help, then Copy Guide for AI Assistants, to put the guide on the clipboard. The Describe Holocron action in Shortcuts returns the school folder guide, which has no student information.
 

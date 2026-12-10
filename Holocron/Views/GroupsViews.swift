@@ -19,7 +19,9 @@ struct GroupsSheet: View {
 
     var body: some View {
         let db = model.db
-        SheetFrame(title: "Groups", subtitle: "Reading groups, maths groups, inquiry teams", width: 560, cancelTitle: "Close") {
+        SheetFrame(title: "Groups", subtitle: "Reading groups, maths groups, inquiry teams", width: 560,
+                   dirty: !made.isEmpty, discardMessage: "The groups you made have not been saved. Choose “Save these groups” to keep them.",
+                   cancelTitle: "Close") {
             if db.studentGroups.isEmpty {
                 Text("No groups yet. Make some below.")
                     .font(.caption1).foregroundStyle(Color.ink2)
