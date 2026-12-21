@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.44
 
 - Mark class saves as you type once a subject and a task are chosen. The Save button and Cmd+S are gone from that screen, and a line under the class shows when it last saved.
 - Mark class keeps what you type when you change the subject, task, date or rubric. Before, choosing a subject could clear the boxes. Results, comments and Done ticks typed before a subject and task are chosen are kept, even if you change screens, and saved as soon as they are chosen.
