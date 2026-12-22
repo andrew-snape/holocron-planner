@@ -37,8 +37,10 @@ extension Database {
     }
 
     /// The day's lessons for the Class screen: joined as on Today, without unset periods or DOTTL time.
+    /// Empty when the timetable does not run: weekends, holidays, days off, camps and carnivals.
     func classRuns(_ date: String) -> [LessonRun] {
-        dayRuns(date).filter { !$0.subject.isEmpty && subjectInfo($0.subject).kind != "dottl" }
+        guard runsNormally(date) else { return [] }
+        return dayRuns(date).filter { !$0.subject.isEmpty && subjectInfo($0.subject).kind != "dottl" }
     }
 
     /// The first period of the joined lesson that holds `per`, or `per` itself.

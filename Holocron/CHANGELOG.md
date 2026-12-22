@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.45
+
+- Fixed: Today and the Class screen kept showing an old school day if Holocron was left open overnight or into the holidays. They now move to the new day by themselves. If you have gone to a different day, it stays on show.
+- Fixed: the Class screen showed the timetable on days off, camps and carnivals. It now says there are no lessons.
+- In the holidays, Today says Holidays and when the next term starts.
+- Quick log and Dictate no longer suggest a subject on days without lessons.
+
 ## 1.44
 
 - Mark class saves as you type once a subject and a task are chosen. The Save button and Cmd+S are gone from that screen, and a line under the class shows when it last saved.

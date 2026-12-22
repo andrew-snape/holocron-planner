@@ -51,6 +51,11 @@ extension Database {
         return nil
     }
 
+    /// The first day of the next term after a date, for the holidays message. Nil when no later term is set.
+    func nextTerm(after date: String) -> Term? {
+        termsSorted.first { $0.start > date }
+    }
+
     /// A school day where the timetable runs as normal (no camp, carnival and so on).
     func runsNormally(_ date: String) -> Bool {
         let ov = overrideOf(date)

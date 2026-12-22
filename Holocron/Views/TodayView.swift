@@ -75,10 +75,14 @@ struct TodayView: View {
         let di = dayIdx(date)
         let ov = db.overrideOf(date)
         if di > 4 || t == nil || db.isNonTeaching(date) {
-            let why = di > 4 ? "It's the weekend."
-                : (t == nil ? "This date falls outside term."
-                   : (db.nonTeachingLabel(date).isEmpty ? "Non-teaching day." : db.nonTeachingLabel(date)))
-            EmptyNote(title: "Nothing on", message: why)
+            if t == nil {
+                EmptyNote(title: "Holidays",
+                          message: db.nextTerm(after: date).map { "Term \($0.term) starts on \(longDate($0.start))." }
+                              ?? "No later term is set. Add term dates in Settings, under Calendar.")
+            } else {
+                let label = db.nonTeachingLabel(date)
+                EmptyNote(title: "Nothing on", message: di > 4 ? "It's the weekend." : (label.isEmpty ? "Non-teaching day." : label))
+            }
         } else if let ov = ov, ov.s("type") != "Normal" {
             EmptyNote(title: ov.s("type"), message: ov.s("note").isEmpty ? "Timetable does not run today." : ov.s("note"))
         } else {

@@ -158,6 +158,9 @@ final class AppModel {
     // Navigation and view state
     var nav: NavItem = .today
     var cursor: String = todayISO()
+    /// Today's date as the screens last knew it. `noticeNewDay` moves it on, so screens left open overnight
+    /// or over the holidays redraw for the new day.
+    private(set) var today: String = todayISO()
     var calMonth: String = String(todayISO().prefix(7)) + "-01"
     var weekMonday: String? = nil
     var weekFilter: String = ""
@@ -300,9 +303,14 @@ final class AppModel {
         }
 
         NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.noticeNewDay()
             self?.flushNow()   // try again any save that failed earlier
             self?.reloadIfIdle()
             self?.updater.checkIfDue()
+        }
+        // Midnight, or waking up on a later day.
+        NotificationCenter.default.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { [weak self] _ in
+            self?.noticeNewDay()
         }
         NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { [weak self] _ in
             self?.watcher?.stop()
@@ -1654,6 +1662,18 @@ final class AppModel {
         }
     }
 
+    /// Moves Today on when the date has changed since it was last checked. A different day the teacher
+    /// has gone to stays on show.
+    func noticeNewDay() {
+        let now = todayISO()
+        guard now != today else { return }
+        if cursor == today {
+            cursor = now
+            calMonth = String(now.prefix(7)) + "-01"
+        }
+        today = now
+    }
+
     /// Goes to Today with today's date showing.
     func goToday() {
         cursor = todayISO()
@@ -1664,7 +1684,7 @@ final class AppModel {
     /// The Monday of the week on show in the Week view. Weekends open the coming week.
     var shownMonday: String {
         if let m = weekMonday { return m }
-        let t = todayISO()
+        let t = today
         return dayIdx(t) >= 5 ? addDays(mondayOf(t), 7) : mondayOf(t)
     }
 
@@ -1682,8 +1702,9 @@ final class AppModel {
         return q
     }
 
-    /// Whatever lesson is on right now, today.
+    /// Whatever lesson is on right now, today. Empty in the holidays, on days off and on camp and carnival days.
     func nowSubject() -> String {
+        guard db.runsNormally(todayISO()) else { return "" }
         let nm = nowMinutes()
         var cur = ""
         for p in db.periods {

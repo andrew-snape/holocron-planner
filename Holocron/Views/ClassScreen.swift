@@ -116,8 +116,9 @@ struct ClassScreenModule: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        if let t = ClassTarget.pick(model, date: todayISO()) {
-            ClassScreenView(initial: t, embedded: true)
+        if let t = ClassTarget.pick(model, date: model.today) {
+            // A new day starts the screen afresh.
+            ClassScreenView(initial: t, embedded: true).id(t.date)
         } else {
             VStack(alignment: .leading, spacing: 14) {
                 DayStrip()
@@ -271,6 +272,13 @@ struct ClassScreenView: View {
             model.classScreens.insert(screenID); screenFocused = true; wakeBar()
         }
         .onDisappear { model.classScreens.remove(screenID); hideTask?.cancel(); overBar = false }
+        // Left open overnight in its own window: move from the old day to the new one.
+        .onChange(of: model.today) { old, new in
+            guard !embedded, date == old else { return }
+            date = new
+            pn = ClassTarget.pick(model, date: new)?.per ?? pn
+            mode = .board
+        }
         // Another class opened: a popped-out screen would show the wrong roll, so it closes.
         .onChange(of: model.classEpoch) { if !embedded { dismiss() } }
     }
