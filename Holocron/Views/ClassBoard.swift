@@ -210,7 +210,7 @@ struct WelcomeBoard: View {
                         if two {
                             HStack(alignment: .top, spacing: 26) {
                                 ScheduleCard(date: date, hideDone: hideDone, openLesson: openLesson).frame(height: 560)
-                                BoardTimerCard(swatch: BoardStyle.teal).frame(width: 330)
+                                BoardTimerCard(swatch: BoardStyle.teal, ringSize: 160).frame(width: 330)
                             }
                             HStack(alignment: .top, spacing: 26) {
                                 NeedsCard(date: date)

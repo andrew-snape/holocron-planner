@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-/// A multi-line text box that uses the Mac's spell checker while the teacher types.
+/// A multi-line text box that uses the Mac's spelling and grammar checker while the teacher types.
 /// It is `minLines` tall, grows to `maxLines`, then scrolls. Nothing leaves the Mac.
 /// The height comes from `sizeThatFits`, measured from the text and the width SwiftUI offers,
 /// so the view always has a real size and takes clicks.
@@ -25,6 +25,7 @@ struct SpellCheckField: NSViewRepresentable {
         scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
         tv.delegate = context.coordinator
+        context.coordinator.watchUndo(tv)
         tv.isRichText = false
         tv.importsGraphics = false
         tv.allowsUndo = true
@@ -33,9 +34,9 @@ struct SpellCheckField: NSViewRepresentable {
         tv.drawsBackground = false
         tv.textContainerInset = .zero
         tv.textContainer?.lineFragmentPadding = 0
-        // Spelling on. Everything that rewrites the text is off, so what is typed is what is saved.
+        // Spelling and grammar on. Everything that rewrites the text is off, so what is typed is what is saved.
         tv.isContinuousSpellCheckingEnabled = true
-        tv.isGrammarCheckingEnabled = false
+        tv.isGrammarCheckingEnabled = true
         tv.isAutomaticSpellingCorrectionEnabled = false
         tv.isAutomaticTextReplacementEnabled = false
         tv.isAutomaticQuoteSubstitutionEnabled = false
@@ -52,9 +53,19 @@ struct SpellCheckField: NSViewRepresentable {
         guard let tv = scroll.documentView as? NSTextView else { return }
         context.coordinator.text = $text
         // Only copy in text that changed from outside (dictation, scan, a reset). Typing already matches.
-        if tv.string != text { tv.string = text }
-        tv.isEditable = isEditable
+        // A covered screen is disabled, and an AppKit view has to be told.
+        tv.isEditable = isEditable && context.environment.isEnabled
         tv.isSelectable = true
+        guard tv.string != text else { return }
+        let all = NSRange(location: 0, length: (tv.string as NSString).length)
+        if tv.isEditable, !text.isEmpty, tv.shouldChangeText(in: all, replacementString: text) {
+            // A change such as Proofread's Use can be undone, and older typing still undoes correctly.
+            tv.textStorage?.replaceCharacters(in: all, with: text)
+            tv.didChangeText()
+        } else {
+            tv.string = text
+            context.coordinator.undo.removeAllActions()
+        }
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, nsView scroll: NSScrollView, context: Context) -> CGSize? {
@@ -73,7 +84,25 @@ struct SpellCheckField: NSViewRepresentable {
 
     final class Coordinator: NSObject, NSTextViewDelegate {
         var text: Binding<String>
+        /// Each box has its own undo, so it never reaches another box or an older version of this one.
+        let undo = UndoManager()
+        private var watchers: [NSObjectProtocol] = []
+
         init(text: Binding<String>) { self.text = text }
+
+        deinit { watchers.forEach(NotificationCenter.default.removeObserver) }
+
+        /// Undo and Redo change the box without always saying so, so the saved text is matched to it here.
+        func watchUndo(_ tv: NSTextView) {
+            for name in [Notification.Name.NSUndoManagerDidUndoChange, .NSUndoManagerDidRedoChange] {
+                watchers.append(NotificationCenter.default.addObserver(forName: name, object: undo, queue: nil) { [weak self, weak tv] _ in
+                    guard let self, let tv, self.text.wrappedValue != tv.string else { return }
+                    self.text.wrappedValue = tv.string
+                })
+            }
+        }
+
+        func undoManager(for view: NSTextView) -> UndoManager? { undo }
 
         func textDidChange(_ notification: Notification) {
             guard let tv = notification.object as? NSTextView else { return }

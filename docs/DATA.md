@@ -65,7 +65,7 @@ For an AI assistant that has to edit a teacher's live files, the operational sou
 | `plannotes.csv` | `id`, `student_id`, `date`, `type`, `note` | Plan notes. `type` is one of `Lists.planNoteTypes`. |
 | `wellbeing.csv` | `id`, `student_id`, `date`, `period_lost`, `minutes`, `note` | A wellbeing entry. `period_lost` is a period number or empty. `minutes` counts as DOTTL time of type Wellbeing. |
 | `behaviour.csv` | `id`, `student_id`, `date`, `note` | A behaviour entry. |
-| `lessonnotes.csv` | `id`, `student_id`, `date`, `time`, `subject`, `note` | A note made in a lesson. `time` is `HH:mm`. `subject` may be empty. |
+| `lessonnotes.csv` | `id`, `student_id`, `date`, `time`, `subject`, `note` | A note made in a lesson. `time` is `HH:mm`, and empty for a note dated to an earlier day. `subject` may be empty. |
 | `reportjudge.csv` | `id`, `student_id`, `sem`, `subject`, `achievement`, `engagement` | A report rating per student, semester and subject. `achievement` is one of `Lists.achievement`, `engagement` one of `Lists.engagement`. |
 | `reportcomment.csv` | `id`, `student_id`, `sem`, `general`, `english`, `maths`, `context` | One row per student and semester. `english` and `maths` are dot points, one per line starting with `- `. `context` is the teacher's notes for drafting. |
 | `strandcomments.csv` | `id`, `student_id`, `sem`, `strand`, `substrand`, `success`, `growth`, `improve`, `imported` | Essential Assessment report comments by strand. One row per student, semester, strand and substrand. `imported` is the import date. |
@@ -84,12 +84,13 @@ For an AI assistant that has to edit a teacher's live files, the operational sou
 
 | Key | Value |
 |---|---|
-| `class_name` | Shown in the sidebar and on exports. Default `6AS`. |
+| `class_name` | Shown in the sidebar and on exports. Default `Class`. |
+| `year_level` | `Prep` or `Year 1` to `Year 6`, used in Apple Intelligence prompts. Missing means "primary school". |
 | `module_<screen>` | `off` hides a screen. Missing means on. Screens: `week term units devotion classScreen students work quick assess hours`. |
 | `private_subject_<name>` | `on` keeps that subject's lessons in `lessonsprivate.csv`. No longer set from Settings. |
 | `schedule_gaps_left` | Subject names (and `#<period>` numbers) this class uses that the shared lists do not have, which the teacher chose to leave. One per line. |
 | `private_devotion` | `on` keeps Devotion and quotes in the student folder. |
-| `ai_dictation`, `ai_drafts`, `ai_columns`, `ai_lessonDraft`, `ai_noteTags` | `off` switches the feature off. |
+| `ai_dictation`, `ai_drafts`, `ai_columns`, `ai_lessonDraft`, `ai_noteTags`, `ai_interviewSummary`, `ai_proofread` | `off` switches the feature off. |
 | `siri_names` | `on` lets Siri say student names. Off by default. |
 | `sidebar_order` | Screen names in sidebar order, separated by commas (for example `today,week,classScreen`). Missing or empty means the standard order. Edit in Settings, under Modules. |
 | `report_rules`, `ilp_sentence` | The teacher's report rules (up to 1200 characters) and the ILP sentence. |

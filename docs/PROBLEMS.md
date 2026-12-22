@@ -2,6 +2,21 @@
 
 Bugs and risks found so far, taken from `git log` and the commits. Each entry has the symptom, the cause, the fix and where to look. Versions are from [Holocron/CHANGELOG.md](../Holocron/CHANGELOG.md). Commit ids are short hashes.
 
+## Undo in a note box was not saved
+
+- **Symptom:** Undo changed the words in a note box, but the old words could still be saved.
+- **Cause:** `NSTextView` undo does not always send `textDidChange`, so the binding in `SpellCheckField` kept the earlier text.
+- **Fix:** Each box has its own `UndoManager`, and its undo and redo notifications update the binding. A change from outside, such as Proofread's Use, goes through `shouldChangeText` so it can be undone.
+- **Where:** 1.46, `Holocron/Views/SpellCheckField.swift`. Checked with a small test window: typing, Use, undo twice, redo, then clearing the box.
+
+## An old school day stayed on show in the holidays
+
+- **Symptom:** In the holidays, Today and the Class screen still showed a day's lessons. The Class screen also showed the timetable on days off, camps and carnivals.
+- **Cause:** `AppModel.cursor` was set to today's date once, at launch, and never moved on, so a Holocron left open past the last day of term kept that day. Separately, `Database.classRuns` read the timetable without checking whether the day runs.
+- **Fix:** `AppModel.today` and `noticeNewDay()` move the date on at `NSCalendarDayChanged` and when the app becomes active. The day on show moves only if it was the old today. `classRuns` and `nowSubject` now need `runsNormally`. Today says Holidays and when the next term starts (`Database.nextTerm(after:)`).
+- **Checked:** A copy started on 8 Dec moved to the holidays message when it became active. The Class screen was checked in the holidays and on a student free day. Not checked: the change at midnight itself, or a Class screen left open in its own window.
+- **Where:** 1.45 (22 Dec 2026). `Holocron/AppModel.swift`, `Core/LessonRuns.swift`, `Core/Database+Schedule.swift`, `Views/TodayView.swift`, `Views/ClassScreen.swift`. Lesson: read `model.today` in a view that stays open, not `todayISO()` alone, or it will not redraw on a new day.
+
 ## Release builds failed inside iCloud-synced folders
 
 - **Symptom:** `scripts/release.sh` failed at code signing with "detritus not allowed".

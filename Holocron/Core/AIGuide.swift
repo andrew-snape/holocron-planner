@@ -238,7 +238,7 @@ enum AIGuide {
             L.append("- `dottl.csv` `type`: \(q(Lists.dottlTypes)). `minutes` is a whole number.")
             L.append("- `students.csv` `house`: the houses with a colour are \(q(Lists.houseColours.keys.sorted())). Other text is accepted. `ilp` is `yes` or empty. `parents` is for parent names only, never emails or phone numbers. `birthdate` is `yyyy-mm-dd`.")
             L.append("- `wellbeing.csv` `period_lost` is a period number from `periods.csv`, or empty. `minutes` is a whole number.")
-            L.append("- `lessonnotes.csv` `time` is `HH:mm`. `subject` is a subject name, or empty for a note that is not about a subject.")
+            L.append("- `lessonnotes.csv` `time` is `HH:mm`, or empty when the note is for an earlier day. `subject` is a subject name, or empty for a note that is not about a subject.")
             L.append("- `todo.csv` `due` is a date or empty. `done` is the date it was finished, or empty. `created` is a date.")
         }
         L.append("")
@@ -313,7 +313,7 @@ enum AIGuide {
             recipe("Mark a camp, carnival or excursion", [
                 "Add a row to `dayoverrides.csv` with the date, a `type` from the allowed list (\(Lists.dayTypes.map { "`\($0)`" }.joined(separator: ", "))), and an optional note.",
                 "The day then does not follow the timetable. Use `Normal` only to cancel an override. One row for each date.",
-            ], .dayoverrides, "2026-10-21,\(Lists.dayTypes[1]),Year 6 camp")
+            ], .dayoverrides, "2026-10-21,\(Lists.dayTypes[1]),Year 3 camp")
 
             recipe("Add a unit of inquiry", [
                 "Make a new unique `id`.",

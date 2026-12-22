@@ -172,7 +172,7 @@ enum InterviewSummary {
         // Too much for the model at once: try again with less of the transcript.
         for limit in [6000, 2500] {
             let session = LanguageModelSession(instructions: """
-                You help a Year 6 teacher in Australia write a short summary of an interview with a student, for the \
+                You help a \(db.teacherWords) in Australia write a short summary of an interview with a student, for the \
                 teacher's own records. Use short, plain sentences in Australian English. Use only what the transcript \
                 says. Do not guess, give advice or name anyone. Write three to six short lines, one point to a line, \
                 with no bullets or numbers.

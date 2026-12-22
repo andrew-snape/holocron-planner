@@ -4,7 +4,8 @@ import AppKit
 @main
 struct HolocronApp: App {
     @State private var model: AppModel
-    private let auLocale = Locale(identifier: "en_AU")
+    /// Australian dates, with 24-hour time in every time box.
+    private let auLocale = Locale(identifier: "en_AU@hours=h23")
     private let auCalendar: Calendar = {
         var c = Calendar(identifier: .gregorian)
         c.locale = Locale(identifier: "en_AU")
@@ -52,6 +53,11 @@ struct HolocronApp: App {
                     .keyboardShortcut("z", modifiers: .command)
                 Button(model.redoName.map { "Redo \($0)" } ?? "Redo") { model.redo() }
                     .keyboardShortcut("z", modifiers: [.command, .shift])
+            }
+            CommandGroup(before: .sidebar) {
+                Button(model.detailsHidden ? "Show Student Details" : "Hide Student Details") { model.setDetailsHidden(!model.detailsHidden) }
+                    .keyboardShortcut("h", modifiers: [.command, .shift])
+                Divider()
             }
             CommandMenu("Go") {
                 ForEach(model.sidebarOrder) { item in

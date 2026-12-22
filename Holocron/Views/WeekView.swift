@@ -46,7 +46,7 @@ struct WeekView: View {
                     ForEach(subjects, id: \.self) { Text($0).tag($0) }
                 }
                 .labelsHidden()
-                .frame(width: 160)
+                .fixedSize()
                 .help("Show one subject or all of them")
                 Menu {
                     Button("Print Week...") { PrintWeek.open(model: model) }
@@ -104,7 +104,7 @@ struct WeekGrid: View {
                 GridRow {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(p.name).font(.caption1Semibold)
-                        Text("\(p.start) to \(p.end)").font(.system(size: 11.5, design: .rounded)).foregroundStyle(Color.ink2)
+                        Text("\(fmtTime(p.start)) to \(fmtTime(p.end))").font(.system(size: 11.5, design: .rounded)).foregroundStyle(Color.ink2)
                     }
                     .frame(width: WeekGrid.labelW, alignment: .leading)
                     .padding(.top, 6)
@@ -115,7 +115,7 @@ struct WeekGrid: View {
                 if idx + 1 < ps.count, mins(p.end, ps[idx + 1].start) > 0 {
                     let label = breakLabel(from: p.end, to: ps[idx + 1].start)
                     GridRow {
-                        Text("\(p.end) to \(ps[idx + 1].start)")
+                        Text("\(fmtTime(p.end)) to \(fmtTime(ps[idx + 1].start))")
                             .font(.system(size: 10.5, design: .rounded)).foregroundStyle(Color.ink3)
                             .frame(width: WeekGrid.labelW, alignment: .leading)
                         HStack(spacing: 10) {

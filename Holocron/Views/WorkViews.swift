@@ -109,7 +109,7 @@ struct WorkFilterBar: View {
                 ForEach(db.subjectNames, id: \.self) { Text($0).tag($0) }
             }
             .labelsHidden()
-            .frame(maxWidth: 180)
+            .frame(maxWidth: 180, alignment: .leading)
             .accessibilityLabel("Filter by subject")
 
             Picker("Term", selection: Binding(
@@ -122,7 +122,7 @@ struct WorkFilterBar: View {
                 ForEach(db.termsSorted) { t in Text("Term \(t.term), \(t.year)").tag(t.id) }
             }
             .labelsHidden()
-            .frame(maxWidth: 160)
+            .frame(maxWidth: 160, alignment: .leading)
             .accessibilityLabel("Filter by term")
 
             Picker("Unit", selection: $filter.unit) {
@@ -132,7 +132,7 @@ struct WorkFilterBar: View {
                 }
             }
             .labelsHidden()
-            .frame(maxWidth: 180)
+            .frame(maxWidth: 180, alignment: .leading)
             .accessibilityLabel("Filter by unit")
 
             if showStudent {
@@ -141,7 +141,7 @@ struct WorkFilterBar: View {
                     ForEach(db.roster) { s in Text(s.fullName).tag(s.id) }
                 }
                 .labelsHidden()
-                .frame(maxWidth: 180)
+                .frame(maxWidth: 180, alignment: .leading)
                 .accessibilityLabel("Filter by student")
             }
 
@@ -228,6 +228,7 @@ struct WorkTile: View {
                         .frame(height: 560)
                         .clipShape(RoundedRectangle(cornerRadius: Radius.field, style: .continuous))
                 }
+                .coversStudentDetails(sheet: true)
             }
         }
         .confirmationDialog("Remove this photo?", isPresented: $confirmRemove, titleVisibility: .visible) {
@@ -430,7 +431,7 @@ struct WorkDetailFields: View {
                     .textFieldStyle(.roundedBorder)
             }
             NoteBox(label: "Caption", hint: "Can be used in report drafts", text: $caption, lines: 2,
-                    placeholder: "What the work shows, in a sentence or two")
+                    placeholder: "What the work shows, in a sentence or two", proofreads: true)
 
             if !assessments.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {

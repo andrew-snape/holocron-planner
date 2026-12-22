@@ -26,5 +26,8 @@ swiftc -O -o "$OUT/core-tests" \
   Holocron/Core/SubjectColours.swift \
   Holocron/Core/Dates.swift \
   Holocron/Core/BoardData.swift \
+  Holocron/Core/NameMatcher.swift \
+  Holocron/Core/ClassListParse.swift \
+  Holocron/Core/ProofreadCheck.swift \
   Tests/Core/main.swift
 "$OUT/core-tests"

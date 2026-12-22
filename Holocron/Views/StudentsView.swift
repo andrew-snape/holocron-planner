@@ -43,6 +43,7 @@ struct StudentsView: View {
                     }
                     .help("Add a student. Click the arrow to paste a class list.")
                     .accessibilityHint("Menu with Add class list")
+                    .disabled(model.detailsHidden)
                 }
             }
         }
@@ -342,8 +343,8 @@ struct StudentDetail: View {
             FlowLayout(spacing: 6) {
                 if !s.house.isEmpty {
                     TagLabel(text: s.house,
-                             fg: Color(hex: Lists.houseColours[s.house] ?? "#8E8E93"),
-                             bg: Color(hex: Lists.houseColours[s.house] ?? "#8E8E93").opacity(0.14))
+                             fg: model.db.tone(forHex: Lists.houseColours[s.house] ?? "#8E8E93").inkColor,
+                             bg: model.db.tone(forHex: Lists.houseColours[s.house] ?? "#8E8E93").tintColor)
                 }
                 if !s.roles.isEmpty { TagLabel(text: s.roles) }
                 if !s.birthdate.isEmpty {
@@ -479,6 +480,38 @@ struct DateField: View {
     }
 }
 
+/// The day a note is for, with one click for the last school day. `day` is nil for today, so a form left
+/// open overnight does not keep the old date.
+struct NoteDateRow: View {
+    @Environment(AppModel.self) private var model
+    @Binding var day: String?
+
+    var body: some View {
+        let today = model.today
+        let before = lastWeekday(before: today)
+        let end = isoBinding({ today }, { _ in }).wrappedValue
+        HStack(spacing: 8) {
+            FieldLabel(text: "Date")
+            DatePicker("Date", selection: isoBinding({ day ?? today }, { day = $0 >= today ? nil : $0 }), in: ...end, displayedComponents: .date)
+                .labelsHidden()
+                .datePickerStyle(.field)
+            Button(before == addDays(today, -1) ? "Yesterday" : Cal.weekdayLong[dayIdx(before)]) { day = before }
+                .disabled(day == before)
+                .help("Date this \(longDate(before))")
+                .accessibilityLabel("Date this \(longDate(before))")
+            if day != nil { Button("Today") { day = nil } }
+            Spacer(minLength: 0)
+        }
+        .controlSize(.small)
+    }
+
+    private func lastWeekday(before d: String) -> String {
+        var x = addDays(d, -1)
+        while dayIdx(x) > 4 { x = addDays(x, -1) }
+        return x
+    }
+}
+
 // MARK: - Summary
 
 struct SummaryTab: View {
@@ -582,24 +615,27 @@ private struct LessonNoteForm: View {
     var sid: String
     @State private var subject = ""
     @State private var note = ""
+    @State private var day: String? = nil
 
     var body: some View {
         let db = model.db
-        AddBox(title: "Add a lesson note (today)") {
+        AddBox(title: "Add a lesson note") {
+            NoteDateRow(day: $day)
             Picker("Subject", selection: $subject) {
                 Text("No subject").tag("")
                 ForEach(db.subjectNames, id: \.self) { Text($0).tag($0) }
             }
-            .frame(maxWidth: 260)
-            NoteBox(label: "Note", text: $note, lines: 2, scannable: true)
+            .fixedSize()
+            NoteBox(label: "Note", text: $note, lines: 2, scannable: true, proofreads: true)
             NoteSuggestBar(note: note, kind: nil, subject: subject) { s in
                 if !s.subject.isEmpty { subject = s.subject }
             }
             Button("Add note") {
                 let t = note.trimmed
                 guard !t.isEmpty else { return }
-                db.addLessonNote(students: [sid], subject: subject, note: t)
+                db.addLessonNote(students: [sid], date: day ?? todayISO(), subject: subject, note: t)
                 note = ""
+                day = nil
             }
             .disabled(note.trimmed.isEmpty)
         }
@@ -648,7 +684,7 @@ private struct AssessForm: View {
                         ForEach(db.subjectNames, id: \.self) { Text($0).tag($0) }
                     }
                     .labelsHidden()
-                    .frame(width: 180)
+                    .frame(width: 180, alignment: .leading)
                 }
             }
             LineField(label: "Task", text: $task)
@@ -665,7 +701,7 @@ private struct AssessForm: View {
                     TextField("", text: $result).textFieldStyle(.roundedBorder)
                 }
             }
-            NoteBox(label: "Comment", text: $comment, lines: 2)
+            NoteBox(label: "Comment", text: $comment, lines: 2, proofreads: true)
             Button("Add assessment") {
                 db.addAssessment(student: sid, date: date, subject: subject, task: task, result: result, comment: comment)
                 task = ""; result = ""; comment = ""
@@ -711,7 +747,7 @@ private struct PlanNoteForm: View {
                         ForEach(Lists.planNoteTypes, id: \.self) { Text($0).tag($0) }
                     }
                     .labelsHidden()
-                    .frame(width: 190)
+                    .frame(width: 190, alignment: .leading)
                 }
             }
             NoteBox(label: "Note", text: $note, lines: 3)
@@ -746,7 +782,7 @@ private struct WellbeingForm: View {
                         ForEach(db.periods) { p in Text(p.name).tag(String(p.period)) }
                     }
                     .labelsHidden()
-                    .frame(width: 170)
+                    .frame(width: 170, alignment: .leading)
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     FieldLabel(text: "Minutes")
@@ -826,7 +862,7 @@ struct NotesTab: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .frame(maxWidth: 420)
+            .frame(maxWidth: 420, alignment: .leading)
             .accessibilityLabel("Kind of entry to add")
         }
         switch adding {
@@ -842,7 +878,7 @@ struct NotesTab: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .frame(maxWidth: 420)
+            .frame(maxWidth: 420, alignment: .leading)
             .accessibilityLabel("Show which entries")
         }
         let list = items(model.db)
@@ -899,7 +935,7 @@ struct ReportTab: View {
                 ForEach(sems, id: \.self) { Text($0).tag($0) }
             }
             .labelsHidden()
-            .frame(width: 120)
+            .frame(width: 120, alignment: .leading)
             Spacer()
         }
         VStack(alignment: .leading, spacing: 0) {
@@ -913,7 +949,7 @@ struct ReportTab: View {
                         ForEach(Lists.achievement, id: \.self) { Text($0).tag($0) }
                     }
                     .labelsHidden()
-                    .frame(width: 170)
+                    .frame(width: 170, alignment: .leading)
                     Picker("", selection: Binding(
                         get: { db.judgement(sid, sem: current, subject: subj).engagement },
                         set: { db.setJudgement(sid, sem: current, subject: subj, field: "engagement", value: $0) })) {
@@ -921,7 +957,7 @@ struct ReportTab: View {
                         ForEach(Lists.engagement, id: \.self) { Text($0).tag($0) }
                     }
                     .labelsHidden()
-                    .frame(width: 170)
+                    .frame(width: 170, alignment: .leading)
                     if db.judgement(sid, sem: current, subject: subj).achievement == "Modified" && db.student(sid)?.hasILP != true {
                         Label("Modified is for students with an ILP. Tick Has an ILP in Details, or choose another level.", systemImage: "exclamationmark.triangle")
                             .font(.label).foregroundStyle(Color.ink2)
@@ -942,7 +978,7 @@ struct ReportTab: View {
         if Intelligence.can(.drafts, db) {
             NoteBox(label: "Notes for drafting", hint: "only used for drafts, such as the unit project, a goal or a specialist's comment",
                     text: Binding(get: { db.reportText(sid, sem: current, "context") }, set: { db.setReportText(sid, sem: current, "context", $0) }),
-                    lines: 2, placeholder: "Podcast on Federation for the unit. Goal: asking for help sooner.")
+                    lines: 2, placeholder: "Built a bridge model for the unit. Goal: asking for help sooner.")
         }
 
         let general = db.generalComment(sid, sem: current)
@@ -954,13 +990,11 @@ struct ReportTab: View {
                     .foregroundStyle(wordCount(general) > 150 ? Color.appRed : Color.ink2)
                     .help("The general comment should be 100 to 150 words")
             }
-            TextEditor(text: Binding(get: { db.generalComment(sid, sem: current) },
-                                     set: { db.setGeneralComment(sid, sem: current, text: $0) }))
-                .writingToolsBehavior(.complete)
-                .font(.body1)
-                .frame(minHeight: 160)
-                .scrollContentBackground(.hidden)
-                .textBox()
+            ReportTextBox(label: "General comment",
+                          text: Binding(get: { db.generalComment(sid, sem: current) },
+                                        set: { db.setGeneralComment(sid, sem: current, text: $0) }),
+                          lines: 10)
+                .id(sid + current)
             CommentDraftArea(sid: sid, sem: current)
         }
         ForEach([ReportComment.english, .maths]) { kind in
@@ -1029,7 +1063,7 @@ struct DetailsTab: View {
                         ForEach(Lists.houseColours.keys.sorted(), id: \.self) { Text($0).tag($0) }
                     }
                     .labelsHidden()
-                    .frame(width: 150)
+                    .frame(width: 150, alignment: .leading)
                 }
             }
             LineField(label: "Parents", hint: "names only", text: bind(\.parents))
@@ -1161,7 +1195,7 @@ struct QuickLogView: View {
     var body: some View {
         let db = model.db
         let cols = [GridItem(.adaptive(minimum: 118, maximum: 150), spacing: 12)]
-        let counts = db.todaysEntryCounts()
+        let counts = model.detailsHidden ? [:] : db.todaysEntryCounts()
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 if db.roster.isEmpty {
@@ -1181,23 +1215,24 @@ struct QuickLogView: View {
         .navigationSubtitle(selecting ? "Choose several students, then log once" : "Tap a student to add a note")
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
-                if !db.roster.isEmpty {
-                    Button { model.sheet = .dictate } label: { Label("Dictate…", systemImage: "mic") }
-                        .help("Say your notes for several students at once")
-                    GroupMenu { g in
-                        selecting = true
-                        chosen = Set(g.studentIDs)
-                    }
-                    Toggle(isOn: $selecting) { Label("Select several", systemImage: "checklist") }
-                        .toggleStyle(.button)
-                        .help("Choose several students, then log one note for all of them")
-                        .onChange(of: selecting) { _, on in if !on { chosen = [] } }
-                }
                 if selecting {
                     Button("Log for \(chosen.count)") { model.sheet = .quick(ids: Array(chosen)) }
                         .buttonStyle(.borderedProminent)
                         .disabled(chosen.isEmpty)
                         .help("Log one note for the chosen students")
+                }
+                if !db.roster.isEmpty {
+                    Button { model.sheet = .dictate } label: { Label("Dictate…", systemImage: "mic").labelStyle(.titleAndIcon) }
+                        .help("Say your notes for several students at once")
+                    GroupMenu { g in
+                        selecting = true
+                        chosen = Set(g.studentIDs)
+                    }
+                    .labelStyle(.titleAndIcon)
+                    Toggle(isOn: $selecting) { Label("Select several", systemImage: "checklist").labelStyle(.titleAndIcon) }
+                        .toggleStyle(.button)
+                        .help("Choose several students, then log one note for all of them")
+                        .onChange(of: selecting) { _, on in if !on { chosen = [] } }
                 }
             }
         }
@@ -1250,6 +1285,7 @@ struct QuickLogSheet: View {
     @State private var note = ""
     @State private var lost = ""
     @State private var minutes = ""
+    @State private var day: String? = nil
     @State private var loaded = false
     /// Set when the teacher chooses Record interview, so the interview opens once this sheet has closed.
     @State private var recordNext = false
@@ -1266,12 +1302,13 @@ struct QuickLogSheet: View {
             .pickerStyle(.segmented)
             .labelsHidden()
 
+            NoteDateRow(day: $day)
             if kind == .lesson {
                 Picker("Subject", selection: $subject) {
                     Text("No subject").tag("")
                     ForEach(db.subjectNames, id: \.self) { Text($0).tag($0) }
                 }
-                .frame(maxWidth: 280)
+                .fixedSize()
             }
             if kind == .wellbeing {
                 HStack(spacing: 12) {
@@ -1282,7 +1319,7 @@ struct QuickLogSheet: View {
                             ForEach(db.periods) { p in Text(p.name).tag(String(p.period)) }
                         }
                         .labelsHidden()
-                        .frame(width: 170)
+                        .frame(width: 170, alignment: .leading)
                     }
                     VStack(alignment: .leading, spacing: 4) {
                         FieldLabel(text: "Minutes")
@@ -1290,7 +1327,7 @@ struct QuickLogSheet: View {
                     }
                 }
             }
-            NoteBox(label: "Note", text: $note, lines: 3, scannable: true, dictatable: true)
+            NoteBox(label: "Note", text: $note, lines: 3, scannable: true, dictatable: true, proofreads: kind == .lesson)
             NoteSuggestBar(note: note, kind: kind, subject: subject) { s in
                 kind = s.kind
                 if s.kind == .lesson && !s.subject.isEmpty { subject = s.subject }
@@ -1304,7 +1341,7 @@ struct QuickLogSheet: View {
             }
             if ids.count == 1 {
                 let today = db.todaysEntries(ids[0])
-                if !today.isEmpty {
+                if !today.isEmpty && !model.detailsHidden {
                     Divider()
                     Text("Logged today").font(.labelSemibold).foregroundStyle(Color.ink2)
                     ForEach(Array(today.enumerated()), id: \.offset) { _, e in
@@ -1336,17 +1373,18 @@ struct QuickLogSheet: View {
         let t = note.trimmed
         guard !t.isEmpty else { return }
         let db = model.db
+        let date = day ?? todayISO()
         model.lastQuickKind = kind
         switch kind {
         case .lesson:
-            db.addLessonNote(students: ids, subject: subject, note: t)
+            db.addLessonNote(students: ids, date: date, subject: subject, note: t)
             if !subject.isEmpty { model.lastLessonSubject = subject }
         case .wellbeing:
-            db.addWellbeing(students: ids, date: todayISO(), periodLost: lost, minutes: Int(minutes) ?? 0, note: t)
+            db.addWellbeing(students: ids, date: date, periodLost: lost, minutes: Int(minutes) ?? 0, note: t)
         case .behaviour:
-            db.addBehaviour(students: ids, date: todayISO(), note: t)
+            db.addBehaviour(students: ids, date: date, note: t)
         }
-        model.showToast(ids.count == 1 ? "Saved" : "Saved for \(ids.count) students")
+        model.showToast((ids.count == 1 ? "Saved" : "Saved for \(ids.count) students") + (date == todayISO() ? "" : " on \(longDate(date))"))
         dismiss()
     }
 }

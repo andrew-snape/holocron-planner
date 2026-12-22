@@ -230,6 +230,9 @@ Line counts are approximate. Paths are relative to the repository root.
 | `Holocron/Core/ImportPlan.swift` | Plan and carry out folder import with backup and rollback. |
 | `Holocron/Core/YearEnd.swift` | Year end archive plan and carry out, size and row checks, README. |
 | `Holocron/Core/StartOver.swift` | Start over plan and carry out, archive folder naming. |
+| `Holocron/Core/NameMatcher.swift` | Folding and splitting names. |
+| `Holocron/Core/Proofread.swift`, `ProofreadCheck.swift` | Spelling and grammar correction on device, and the checks a correction must pass. |
+| `Holocron/Views/ProofreadViews.swift`, `HiddenDetails.swift` | The Proofread bar and report box, and the cover for Hide student details. |
 | `Holocron/Core/ResultsImport.swift` | Spreadsheet table, column mapping, name matching, result rows, apply to `assessments.csv`. |
 | `Holocron/Core/XLSX.swift` | Minimal .xlsx reader (first sheet) using zip and Compression. |
 | `Holocron/Core/ColumnSuggest.swift` | On-device column suggestions for imports, warm-up. |

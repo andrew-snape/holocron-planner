@@ -29,7 +29,7 @@ enum EventStyle {
         }
     }
 
-    /// "10:50 am to 11:20 am", or "All day".
+    /// "10:50 to 11:20", or "All day".
     static func time(_ e: EventItem) -> String {
         if e.isMultiDay { return "\(shortDate(e.firstDate)) to \(shortDate(e.lastDate))" }
         guard !e.isAllDay else { return "All day" }
@@ -37,19 +37,10 @@ enum EventStyle {
     }
 
     /// "10:50" for a month cell, or nothing for an all-day event.
-    static func shortTime(_ e: EventItem) -> String {
-        guard let v = hm(e.start) else { return "" }
-        let h = v / 60 % 12 == 0 ? 12 : v / 60 % 12
-        return "\(h):" + (v % 60 < 10 ? "0" : "") + String(v % 60)
-    }
+    static func shortTime(_ e: EventItem) -> String { fmtTime(e.start) }
 
-    /// "7 pm" or "4:45 pm", as Apple's Calendar shows times in a month.
-    static func compactTime(_ t: String) -> String {
-        guard let v = hm(t) else { return "" }
-        let h = v / 60, m = v % 60
-        let h12 = h % 12 == 0 ? 12 : h % 12
-        return (m == 0 ? "\(h12)" : "\(h12):" + (m < 10 ? "0" : "") + String(m)) + (h < 12 ? " am" : " pm")
-    }
+    /// The start time in a month cell or the Week grid.
+    static func compactTime(_ t: String) -> String { fmtTime(t) }
 
     /// The title, or the kind when no title was typed.
     static func title(_ e: EventItem) -> String {

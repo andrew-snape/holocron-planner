@@ -35,6 +35,18 @@ extension Database {
         return listed.isEmpty ? Database.defaultClassName : listed
     }
 
+    static let yearLevelKey = "year_level"
+    static let yearLevels = ["Prep", "Year 1", "Year 2", "Year 3", "Year 4", "Year 5", "Year 6"]
+
+    /// The year level chosen in Settings, or "" when none is.
+    var yearLevel: String {
+        let v = (setting(Database.yearLevelKey) ?? "").trimmed
+        return Database.yearLevels.contains(v) ? v : ""
+    }
+
+    /// How Apple Intelligence is told who the teacher is: "Year 3 teacher" or "primary school teacher".
+    var teacherWords: String { (yearLevel.isEmpty ? "primary school" : yearLevel) + " teacher" }
+
     func setClassName(_ name: String) {
         setSetting(Database.classNameKey, name)
     }

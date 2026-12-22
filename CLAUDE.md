@@ -12,7 +12,7 @@ Holocron is a native macOS SwiftUI classroom planner for a primary school teache
 - Debug build without signing: `xcodebuild -project Holocron.xcodeproj -scheme Holocron -configuration Debug -destination 'platform=macOS' build CODE_SIGNING_ALLOWED=NO`
 - The project uses folder-synced groups, so a new `.swift` file under `Holocron/` is picked up without editing the Xcode project.
 - Build outside iCloud-synced folders for Release (see [docs/PROBLEMS.md](docs/PROBLEMS.md)). `scripts/release.sh` already does.
-- There are no tests. Verify by building and, for `Holocron/Core` logic that needs only Foundation, by compiling the files with `swiftc` plus a small script against temporary folders. Never run anything against the teacher's real data folder.
+- Core tests run with `scripts/test-core.sh` (Foundation only, temporary folders). There is no Xcode test target. Verify by building too and, for `Holocron/Core` logic that needs only Foundation, by compiling the files with `swiftc` plus a small script against temporary folders. Never run anything against the teacher's real data folder.
 
 ## Conventions
 
@@ -48,8 +48,9 @@ All model use is on device (FoundationModels, Speech). Nothing is sent anywhere.
 - **Dictation** only splits words. Names are matched to the roll in code, a name must have been said, "whole class" needs those words, and shared first names ask which student.
 - **Drafts stay drafts** until the teacher chooses **Use**. They can be edited, written again or discarded. A discarded or cancelled draft never comes back (`Task.checkCancellation`, run tokens).
 - On a model refusal, `CommentDrafter.draft` retries with fewer notes (`Omit`: unit notes, lesson notes, all notes) and tells the teacher what was left out. Too-long input retries with less detail. A draft that copies six words in a row from an example is redrafted without examples.
-- Each feature has an off switch (`AIFeature`: dictation, drafts, columns, lessonDraft, noteTags; settings keys `ai_*`) and hides itself when the model is unavailable.
+- Each feature has an off switch (`AIFeature`: dictation, drafts, columns, lessonDraft, noteTags, interviewSummary, proofread; settings keys `ai_*`) and hides itself when the model is unavailable.
 - **Lesson drafts** (`LessonDrafter`) use planner text only, with every name on the roll masked as "a student", because lessons may be shared. Masking is by whole word, so a real word that is also a student name (Mark, Grace) is masked too.
+- **Proofreading** (`Proofreader`) runs only when the teacher presses Proofread, is never offered on private fields, and a result that changes a name, a number or line breaks is refused by `ProofreadCheck`.
 - **Note tagging** (`NoteTagger`) can only answer with a kind and one of the teacher's subjects, and runs only when the teacher chooses Suggest.
 - **Warmed sessions** (`WarmSessions`, Intelligence.swift) hold student text in memory only: 180 seconds, discarded when the screen closes, compared by SHA256 digest and never logged or written. When a feature opens on a screen, warm it with `prewarm` and use the session once.
 - **Lookup tools** for report drafts (`TeacherNotesTool`, `TestResultsTool`, `UnitOfInquiryTool`) are built but off (`CommentDrafter.useLookupTools = false`) until drafts with and without them are compared side by side. They share the filters in `reportEligibleNotes` and `reportEligibleTests` with the packed facts.

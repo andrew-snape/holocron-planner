@@ -329,5 +329,60 @@ do {
     check(WeatherService.parsePlace(Data(#"{"generationtime_ms":1}"#.utf8)) == nil, "no town found")
 }
 
+// Times, birth dates and class lists.
+do {
+    check(fmtTime("13:45") == "13:45" && fmtTime("9:05") == "09:05" && fmtTime("") == "", "24-hour times")
+    for v in ["14/03/2017", "14/3/17", "2017-03-14", "14 March 2017", "14-Mar-17", "42808"] {
+        check(birthISO(v, today: "2026-12-22") == "2017-03-14", "birth date \(v)")
+    }
+    check(birthISO("3/14/2017", today: "2026-12-22") == nil, "month first is refused, never swapped")
+    check(birthISO("31/2/2017", today: "2026-12-22") == nil && birthISO("14/03/2027", today: "2026-12-22") == nil, "impossible or future birth date")
+
+    let houses = ["Deakin", "Barton"]
+    let plain = ClassListParse.parse("1. Ava Adams\nBrown, Ben\nCLARK Cy", houses: houses)
+    check(plain.map { $0.first + "|" + $0.surname } == ["Ava|Adams", "Ben|Brown", "Cy|Clark"], "plain names")
+    let sheet = "Surname\tFirst name\tPreferred name\tDOB\tHouse\tParent 1\tParent 2\n" +
+        "Adams\tAva\t\t14/03/2017\tdeakin\tJo Adams\tSam Adams\n" +
+        "\tBen\tBenny\t3/14/2017\tBarton\t\tKim Brown\n" +
+        "CLARK\tCy\tCy\t\t\t\"Lee Clark\nPat Clark\"\t"
+    let e = ClassListParse.parse(sheet, houses: houses)
+    check(e.count == 3, "three students, and a line break in a cell is not a student")
+    check(e[0].first == "Ava" && e[0].birthdate == "2017-03-14" && e[0].house == "Deakin" && e[0].parents == "Jo Adams, Sam Adams", "all columns read")
+    check(e[1].first == "Ben" && e[1].surname == "" && e[1].preferred == "Benny" && e[1].house == "Barton" && e[1].parents == "Kim Brown", "a blank first cell does not shift the row")
+    check(e[1].birthdate == "" && e[1].badBirthdate == "3/14/2017", "unreadable birth date is flagged")
+    check(e[2].surname == "Clark" && e[2].preferred == "" && e[2].parents == "Lee Clark, Pat Clark", "same preferred name is left out")
+    let known = ClassListParse.parse("Preferred name\tSurname\nAva\tAdams", houses: houses)
+    check(known.first?.first == "Ava" && known.first?.preferred == "", "preferred name stands in for a missing first name")
+    let bare = ClassListParse.parse("Adams\tAva\t14/03/2017\tDeakin", houses: houses)
+    check(bare.first?.first == "Ava" && bare.first?.surname == "Adams" && bare.first?.birthdate == "" && bare.first?.house == "", "no heading, names only")
+    check(ClassListParse.parse("DOB\tHouse\n14/03/2017\tDeakin", houses: houses).isEmpty, "a house is never taken as a name")
+    func names(_ t: String) -> [String] { ClassListParse.parse(t, houses: houses).map { $0.first + "|" + $0.surname } }
+    check(names("Surname\tFirst Names\nAdams\tAva") == ["Ava|Adams"], "First Names is a heading")
+    check(names("Legal Surname\tLegal First Name\nAdams\tAva") == ["Ava|Adams"], "legal names")
+    check(names("Surname\tHouse\nAdams\tDeakin").isEmpty, "a surname is never moved to first name")
+    check(names("Child\tLee\nAdams\tAva") == ["Lee|Child", "Ava|Adams"] && names("House\tEmma\nAdams\tAva").count == 2, "a first student whose name is also a heading")
+    check(names("Name\tSurname\nAva\tAdams") == ["Ava|Adams"] && names("Name\tClass\nAva Adams\t3XX") == ["Ava|Adams"], "Name beside Surname or another column")
+    let wrapped = ClassListParse.parse("Name\t\"Birth\ndate\"\n\"Ava\nAdams\"\t14/03/2017", houses: houses)
+    check(wrapped.first?.first == "Ava" && wrapped.first?.surname == "Adams" && wrapped.first?.birthdate == "2017-03-14", "line breaks inside name and heading cells")
+    let benny = ClassListParse.parse("First name\tSurname\tPreferred name\nBenjamin\tBrown\tBenny", houses: houses)
+    check(ClassListParse.duplicates(benny, roster: [(first: "Benny", surname: "Brown")]).count == 1, "a preferred name counts as already on the roll")
+    let quote = ClassListParse.parse("First name\tSurname\n\"Avie\tAdams\nBen\tBrown", houses: houses)
+    check(quote.count == 2, "a stray quote does not swallow the list")
+}
+
+// Proofreading checks.
+do {
+    let names = ["Ava", "Adams", "Ben"]
+    check(ProofreadCheck.isSafe(original: "Ava recieved 18/20 and were proud", fixed: "Ava received 18/20 and was proud.", names: names), "small fixes pass")
+    check(!ProofreadCheck.isSafe(original: "Ava got 18/20", fixed: "Ava got 19/20", names: names), "a changed number is refused")
+    check(!ProofreadCheck.isSafe(original: "Ava helped Ben", fixed: "Ava helped them", names: names), "a lost name is refused")
+    check(!ProofreadCheck.isSafe(original: "Ava reads well", fixed: "Here is the corrected text: Ava reads very well in class", names: names), "added words are refused")
+    check(!ProofreadCheck.isSafe(original: "- One\n- Two", fixed: "- One - Two", names: names), "lost line breaks are refused")
+    check(!ProofreadCheck.isSafe(original: "One\n\nTwo", fixed: "One\nTwo", names: names), "a lost paragraph gap is refused")
+    let m = ProofreadCheck.marks(original: "Ava is not ready to start", fixed: "Ava is ready to start now")
+    check(m.filter { $0.mark == .removed }.map(\.word) == ["not"] && m.filter { $0.mark == .added }.map(\.word) == ["now"], "words taken out are shown")
+    check(m.filter { $0.mark != .removed }.map(\.word).joined(separator: " ") == "Ava is ready to start now", "the marks hold the whole suggestion")
+}
+
 print(failures == 0 ? "All \(checks) checks passed." : "\(failures) of \(checks) checks failed.")
 exit(failures == 0 ? 0 : 1)

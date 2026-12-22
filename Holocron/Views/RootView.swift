@@ -84,6 +84,9 @@ struct RootView: View {
                 }
             }
             ToolbarItem(placement: .primaryAction) {
+                HideDetailsButton()
+            }
+            ToolbarItem(placement: .primaryAction) {
                 SettingsButton()
             }
         }
@@ -114,10 +117,10 @@ struct DetailRouter: View {
         case .term: TermView()
         case .units: UnitsView()
         case .devotion: DevotionView()
-        case .students: StudentsView()
-        case .work: WorkGalleryView()
+        case .students: StudentsView().coversStudentDetails()
+        case .work: WorkGalleryView().coversStudentDetails()
         case .quick: QuickLogView()
-        case .assess: MarkClassView()
+        case .assess: MarkClassView().coversStudentDetails()
         case .hours: HoursView()
         }
     }
@@ -135,16 +138,16 @@ struct SheetRouter: View {
         case .swap(let a, let b): SwapSheet(a: a, b: b)
         case .bump(let t, let s, let i, let plans): BumpSheet(title: t, sub: s, intro: i, plans: plans)
         case .unit(let id): UnitSheet(unitID: id)
-        case .pack(let sid): PackSheet(studentID: sid)
+        case .pack(let sid): PackSheet(studentID: sid).coversStudentDetails(sheet: true)
         case .quick(let ids): QuickLogSheet(ids: ids)
         case .newStudent: NewStudentSheet()
-        case .importResults(let u): ImportResultsSheet(url: u)
+        case .importResults(let u): ImportResultsSheet(url: u).coversStudentDetails(sheet: true)
         case .dictate: DictateSheet()
         case .jump: JumpSheet()
         case .interview(let sid): InterviewSheet(studentID: sid)
         case .addWork(let sid): AddWorkSheet(studentID: sid)
-        case .editWork(let id): EditWorkSheet(rowID: id)
-        case .merge: MergeSheet()
+        case .editWork(let id): EditWorkSheet(rowID: id).coversStudentDetails(sheet: true)
+        case .merge: MergeSheet().coversStudentDetails(sheet: true)
         case .groups: GroupsSheet()
         case .addClass: AddClassSheet()
         case .classList: ClassListSheet()

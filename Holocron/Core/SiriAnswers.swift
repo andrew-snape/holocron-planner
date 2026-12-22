@@ -33,7 +33,7 @@ extension Database {
         return nil
     }
 
-    /// "Maths now until 10:10 am, then Literacy at 10:10 am."
+    /// "Maths now until 10:10, then Literacy at 10:10."
     func nowAndNext(date: String, minutes now: Int) -> String {
         if let why = noLessonsReason(date) { return "No lessons today, because \(why)." }
         let list = lessonsOn(date)
@@ -51,7 +51,7 @@ extension Database {
         return s.prefix(1).uppercased() + s.dropFirst() + "."
     }
 
-    /// "Monday, week 3A: Devotion at 8:50 am, Maths at 9:10 am and Literacy at 11:30 am."
+    /// "Monday, week 3A: Devotion at 08:50, Maths at 09:10 and Literacy at 11:30."
     func dayOutline(_ date: String) -> String {
         let head = dayHeading(date)
         if let why = noLessonsReason(date) { return "\(head): no lessons, because \(why)." }

@@ -1,8 +1,24 @@
 # Changelog
 
+## 1.46
+
+- **Year level.** Choose your year level in Settings, General. Drafted lessons and learning intentions are then pitched at it. Curriculum code examples are now Victorian Curriculum Year 3.
+- **Date a note.** Lesson notes, and everything in Quick log, have a date box and a Yesterday button. On a Monday the button says Friday.
+- **More from a class list.** Copy a list from a spreadsheet with its heading row and Holocron also brings in birth date, parents, house and preferred name. You check them before anything is added, and a birth date it cannot read is left empty.
+- **Hide student details.** Click the eye in the toolbar, or press Shift+Cmd+H, to cover student records, results, work, birthdays and recent notes. It happens by itself while a Class screen is open.
+- Recent notes on Today shows lesson notes and results only. Wellbeing, behaviour and plan notes no longer appear there.
+- Text you copy with a Copy button stays on this Mac. It is not offered on your iPhone or iPad.
+- **Proofread.** Lesson notes, result comments, work captions and report comments have a Proofread button that corrects spelling and grammar on this Mac. Changes are marked, and nothing changes until you choose Use. Grammar is also underlined as you type.
+- Times read the same everywhere, such as 13:45.
+- Fixed: menus sat away from their labels, period names ran into the lesson on Today, Friday was cut off on Term, and pale house names were hard to read.
+- Fixed: Undo in a note box changed the words on screen but not always the saved note.
+- The timer on the Class screen is smaller when the window is short, so more of its buttons show.
+- The buttons on Quick log now have words as well as icons.
+
 ## 1.45
 
 - Fixed: Today and the Class screen kept showing an old school day if Holocron was left open overnight or into the holidays. They now move to the new day by themselves. If you have gone to a different day, it stays on show.
+- The Week grid, and a Class screen left open in its own window, move to the new day too.
 - Fixed: the Class screen showed the timetable on days off, camps and carnivals. It now says there are no lessons.
 - In the holidays, Today says Holidays and when the next term starts.
 - Quick log and Dictate no longer suggest a subject on days without lessons.

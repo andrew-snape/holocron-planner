@@ -30,7 +30,7 @@ enum LessonDrafter {
         // Too much for the model at once: try again with less.
         for detail in [0, 1] {
             let session = LanguageModelSession(instructions: """
-                You help a Year 6 teacher in Australia, at an IB PYP school, plan a lesson. Draft the parts of the lesson \
+                You help a \(db.teacherWords) in Australia, at an IB PYP school, plan a lesson. Draft the parts of the lesson \
                 in Australian English, in short, plain sentences, matched to the lesson described. Write what the teacher \
                 and students do. Do not add content, links, resources or names that are not suggested by the description.
                 """)

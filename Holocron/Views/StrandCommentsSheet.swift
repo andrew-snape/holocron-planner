@@ -74,7 +74,7 @@ struct StrandCommentsImport: View {
                 Picker("", selection: $sem) {
                     ForEach(semesters, id: \.self) { Text($0.replacingOccurrences(of: "-", with: " ")).tag($0) }
                 }
-                .labelsHidden().frame(width: 140)
+                .labelsHidden().frame(width: 140, alignment: .leading)
                 .accessibilityLabel("Semester")
             }
         }
@@ -126,7 +126,7 @@ struct StrandCommentsImport: View {
                 Text("Leave out").tag("")
                 ForEach(db.roster) { Text($0.fullName).tag($0.id) }
             }
-            .labelsHidden().frame(width: 200)
+            .labelsHidden().frame(width: 200, alignment: .leading)
             .accessibilityLabel("Student for \(p.name)")
             if case .likely(let sid) = p.match, assigned[p.id] == sid {
                 TagLabel(text: "Check", fg: .appAmber, bg: Color.appAmber.opacity(0.14))

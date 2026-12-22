@@ -254,7 +254,7 @@ struct ImportResultsSheet: View {
                                 }
                             }
                             .labelsHidden()
-                            .frame(width: 260)
+                            .frame(width: 260, alignment: .leading)
                             .accessibilityLabel(role.title)
                         }
                     }
@@ -288,7 +288,7 @@ struct ImportResultsSheet: View {
                         Text("Choose").tag("")
                         ForEach(teachSubjects, id: \.self) { Text($0).tag($0) }
                     }
-                    .labelsHidden().frame(width: 200)
+                    .labelsHidden().frame(width: 200, alignment: .leading)
                     .accessibilityLabel("Subject")
                 }
             }
@@ -327,7 +327,7 @@ struct ImportResultsSheet: View {
                             Text("Leave out").tag("")
                             ForEach(teachSubjects, id: \.self) { Text($0).tag($0) }
                         }
-                        .labelsHidden().frame(width: 130)
+                        .labelsHidden().frame(width: 130, alignment: .leading)
                         .accessibilityLabel("Subject for \(v)")
                     }
                 }
@@ -400,7 +400,7 @@ struct ImportResultsSheet: View {
                 Text("Leave out").tag("")
                 ForEach(roster) { Text($0.fullName).tag($0.id) }
             }
-            .labelsHidden().frame(width: 200)
+            .labelsHidden().frame(width: 200, alignment: .leading)
             .help(chosen.map { model.db.studentName($0) } ?? "Left out")
             .accessibilityLabel("Student for \(p.name)")
             if case .likely(let sid) = p.match, chosen == sid, !touched.contains(p.id) {

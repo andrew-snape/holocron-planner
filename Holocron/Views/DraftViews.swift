@@ -106,7 +106,7 @@ struct CommentDraftArea: View {
                         Picker("", selection: Binding(get: { db.pronoun(sid) ?? .they }, set: { db.setPronoun(sid, $0) })) {
                             ForEach(Pronoun.allCases) { Text($0.title).tag($0) }
                         }
-                        .pickerStyle(.segmented).labelsHidden().frame(width: 150)
+                        .pickerStyle(.segmented).labelsHidden().frame(width: 150, alignment: .leading)
                         .accessibilityLabel("Pronoun for this student")
                     }
                     Button("Draft for the class…") { showClass = true }.fixedSize()
@@ -130,10 +130,10 @@ struct CommentDraftArea: View {
             .onChange(of: sem) { discard(); warm() }
             .onDisappear { discard(); warming?.cancel(); WarmSessions.discard(prefix: CommentDrafter.warmPrefix) }
             .sheet(isPresented: $showClass) {
-                ClassDraftsSheet(sem: sem).environment(model).preferredColorScheme(.light).holdsClass("the report drafts")
+                ClassDraftsSheet(sem: sem).coversStudentDetails(sheet: true).environment(model).preferredColorScheme(.light).holdsClass("the report drafts")
             }
             .sheet(isPresented: $showBoard) {
-                ReportBoardSheet(sem: sem).environment(model).preferredColorScheme(.light).holdsClass("the report board")
+                ReportBoardSheet(sem: sem).coversStudentDetails(sheet: true).environment(model).preferredColorScheme(.light).holdsClass("the report board")
             }
         }
     }
@@ -229,14 +229,11 @@ struct DotPointCommentBox: View {
                         .help("Copies the points with %* at the start of each, ready to paste into SIMON")
                 }
             }
-            TextEditor(text: Binding(get: { db.reportText(sid, sem: sem, kind.rawValue) },
-                                     set: { db.setReportText(sid, sem: sem, kind.rawValue, $0) }))
-                .writingToolsBehavior(.complete)
-                .font(.body1)
-                .frame(minHeight: 110)
-                .scrollContentBackground(.hidden)
-                .textBox()
-                .accessibilityLabel(kind.title)
+            ReportTextBox(label: kind.title,
+                          text: Binding(get: { db.reportText(sid, sem: sem, kind.rawValue) },
+                                        set: { db.setReportText(sid, sem: sem, kind.rawValue, $0) }),
+                          lines: 6)
+                .id(sid + sem + kind.rawValue)
             if !imported.isEmpty {
                 DisclosureGroup(isExpanded: $showSource) {
                     VStack(alignment: .leading, spacing: 8) {
@@ -513,7 +510,7 @@ struct IntentDraftArea: View {
                 Button("Replace them", role: .destructive) { use() }
                 Button("Cancel", role: .cancel) {}
             }
-            .onAppear { IntentDrafter.prewarm() }
+            .onAppear { IntentDrafter.prewarm(teacher: model.db.teacherWords) }
             .onDisappear { discard(); WarmSessions.discard("intent") }
         }
     }
@@ -527,7 +524,7 @@ struct IntentDraftArea: View {
         let c = content
         task = Task {
             do {
-                let d = try await IntentDrafter.draft(subject: subject, summary: c.summary, unit: unit, teaching: c.teaching)
+                let d = try await IntentDrafter.draft(teacher: model.db.teacherWords, subject: subject, summary: c.summary, unit: unit, teaching: c.teaching)
                 if Task.isCancelled { return }
                 text = d.intention + "\n\n" + d.criteria.joined(separator: "\n")
             } catch {

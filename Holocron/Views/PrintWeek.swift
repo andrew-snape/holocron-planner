@@ -154,7 +154,7 @@ struct PrintableWeek: View {
                 HStack(alignment: .top, spacing: gap) {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(p.name).font(.system(size: 9.5, weight: .semibold))
-                        Text("\(p.start) to \(p.end)").font(.system(size: 8)).foregroundStyle(Color.ink2)
+                        Text("\(fmtTime(p.start)) to \(fmtTime(p.end))").font(.system(size: 8)).foregroundStyle(Color.ink2)
                     }
                     .frame(width: labelW, alignment: .leading)
                     .padding(.top, 4)

@@ -213,33 +213,7 @@ enum NameMatch: Equatable {
     }
 }
 
-enum NameMatcher {
-    static func fold(_ s: String) -> [String] {
-        let folded = s.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "en_AU"))
-            .lowercased()
-        return String(folded.map { $0.isLetter ? $0 : " " }).split(separator: " ").map(String.init)
-    }
-
-    /// Splits a single name column into first name and surname. Exports often write the surname
-    /// in capitals first ("ADAMS Ava") or with a comma ("Adams, Ava").
-    static func split(_ full: String) -> (first: String, surname: String) {
-        if let comma = full.firstIndex(of: ",") {
-            return (String(full[full.index(after: comma)...]).trimmingCharacters(in: .whitespaces),
-                    String(full[..<comma]).trimmingCharacters(in: .whitespaces))
-        }
-        let words = full.split(separator: " ").map(String.init)
-        func shouting(_ w: String) -> Bool {
-            let letters = w.filter(\.isLetter)
-            return letters.count > 1 && letters == letters.uppercased() && letters != letters.lowercased()
-        }
-        let caps = words.filter(shouting)
-        if !caps.isEmpty && caps.count < words.count {
-            return (words.filter { !shouting($0) }.joined(separator: " "), caps.joined(separator: " "))
-        }
-        guard words.count > 1 else { return (full, "") }
-        return (words.dropLast().joined(separator: " "), words.last!)
-    }
-
+extension NameMatcher {
     /// The roll with each name folded once, so a long file does not fold it again for every person.
     struct Folded {
         var id: String
@@ -477,29 +451,7 @@ struct ResultsDraft {
         return s.hasSuffix("0") ? String(s.dropLast()) : s
     }
 
-    /// Dates as day first (Australian), ISO, or an Excel day number. Returns nil when unsure.
-    static func isoDate(_ raw: String) -> String? {
-        let v = raw.split(whereSeparator: { $0 == " " || $0 == "T" }).first.map(String.init) ?? raw
-        if let n = Double(v), !v.contains("-"), !v.contains("/"), n > 20000, n < 80000 {
-            // Excel counts days from 30 December 1899.
-            var c = Calendar(identifier: .gregorian)
-            c.timeZone = TimeZone(identifier: "UTC")!
-            let base = c.date(from: DateComponents(year: 1899, month: 12, day: 30))!
-            guard let d = c.date(byAdding: .day, value: Int(n), to: base) else { return nil }
-            let p = c.dateComponents([.year, .month, .day], from: d)
-            return Cal.make(p.year!, p.month!, p.day!)
-        }
-        let parts = v.split(whereSeparator: { $0 == "-" || $0 == "/" || $0 == "." }).compactMap { Int($0) }
-        guard parts.count == 3 else { return nil }
-        var (y, m, d) = parts[0] > 31 ? (parts[0], parts[1], parts[2]) : (parts[2], parts[1], parts[0])
-        if y < 100 { y += 2000 }
-        guard (1...12).contains(m), (1...31).contains(d), (1990...2100).contains(y) else { return nil }
-        var c = Calendar(identifier: .gregorian)
-        c.timeZone = TimeZone(identifier: "UTC")!
-        guard let date = c.date(from: DateComponents(year: y, month: m, day: d)),
-              c.component(.day, from: date) == d else { return nil }
-        return Cal.make(y, m, d)
-    }
+    static func isoDate(_ raw: String) -> String? { dayFirstISO(raw) }
 
     /// A Holocron subject for a value of the subject column: the same name, else Maths for maths
     /// strands and Literacy or English for English strands. "" when nothing fits.

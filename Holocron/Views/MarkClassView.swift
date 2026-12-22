@@ -27,12 +27,13 @@ struct MarkClassView: View {
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
-                .frame(width: 220)
+                .frame(width: 220, alignment: .leading)
                 .accessibilityLabel("Mark class view")
             }
             ToolbarItem(placement: .primaryAction) {
                 Button { model.sheet = .groups } label: { Label("Groups…", systemImage: "person.3") }
                     .help("Make or change groups of students")
+                    .disabled(model.detailsHidden)
             }
         }
     }
@@ -103,7 +104,7 @@ private struct MarkClassForm: View {
                                 ForEach(subjects, id: \.self) { Text($0).tag($0) }
                             }
                             .labelsHidden()
-                            .frame(width: 170)
+                            .frame(width: 170, alignment: .leading)
                         }
                         if !rubs.isEmpty {
                             VStack(alignment: .leading, spacing: 4) {
@@ -113,7 +114,7 @@ private struct MarkClassForm: View {
                                     ForEach(rubs, id: \.self) { Text($0).tag($0) }
                                 }
                                 .labelsHidden()
-                                .frame(width: 200)
+                                .frame(width: 200, alignment: .leading)
                             }
                         }
                         if rubOn {
@@ -124,7 +125,7 @@ private struct MarkClassForm: View {
                                     ForEach(elements, id: \.self) { Text($0).tag($0) }
                                 }
                                 .labelsHidden()
-                                .frame(width: 220)
+                                .frame(width: 220, alignment: .leading)
                             }
                         } else {
                             VStack(alignment: .leading, spacing: 4) {
@@ -145,7 +146,7 @@ private struct MarkClassForm: View {
                                     ForEach(db.studentGroups) { Text($0.name).tag($0.id) }
                                 }
                                 .labelsHidden()
-                                .frame(width: 170)
+                                .frame(width: 170, alignment: .leading)
                             }
                         }
                         if !rubOn {
@@ -166,7 +167,7 @@ private struct MarkClassForm: View {
                                 }
                             }
                             .labelsHidden()
-                            .frame(maxWidth: 420)
+                            .frame(maxWidth: 420, alignment: .leading)
                             .onChange(of: reopen) { _, k in openStarted(k, started) }
                         }
                     }
@@ -196,10 +197,10 @@ private struct MarkClassForm: View {
                                         ForEach(Lists.rubricLevels, id: \.self) { Text($0).tag($0) }
                                     }
                                     .labelsHidden()
-                                    .frame(width: 170)
+                                    .frame(width: 170, alignment: .leading)
                                 } else if mode == .level {
                                     LevelPicker(value: bindResult(s.id))
-                                        .frame(width: 170)
+                                        .frame(width: 170, alignment: .leading)
                                 } else {
                                     TextField("Result", text: bindResult(s.id))
                                         .textFieldStyle(.roundedBorder)
@@ -231,6 +232,7 @@ private struct MarkClassForm: View {
             ToolbarItem(placement: .primaryAction) {
                 Button { chooseResultsFile(model) } label: { Label("Import results…", systemImage: "square.and.arrow.down") }
                     .help("Bring in results from a spreadsheet, such as an Essential Assessment export")
+                    .disabled(model.detailsHidden)
             }
         }
         .onAppear {
@@ -275,7 +277,7 @@ private struct MarkClassForm: View {
         let text: String
         let warn: Bool
         if d.canSave {
-            let when = d.lastSaved.map { " Last saved at " + $0.formatted(date: .omitted, time: .shortened) + "." } ?? ""
+            let when = d.lastSaved.map { " Last saved at " + fmtTime($0) + "." } ?? ""
             text = "Saved as you type, under \(d.committedTask.trimmed) (\(d.subject), \(shortDate(d.date))).\(when)"
             warn = false
         } else if !d.unsaved.isEmpty {

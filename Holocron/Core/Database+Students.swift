@@ -52,18 +52,19 @@ extension Database {
         return id
     }
 
-    /// Adds a whole class list in one step, which Undo takes back in one step. Only adds rows.
+    /// Adds a whole class list in one step, which Undo takes back in one step. Only adds rows. Each student gets a new id.
     @discardableResult
-    func addStudents(_ names: [(first: String, surname: String)]) -> [String] {
+    func addStudents(_ new: [Student]) -> [String] {
         var ids: [String] = []
-        let n = names.count
+        let n = new.count
         withUndo("Add Class List", done: "\(n) student\(n == 1 ? "" : "s") added", tables: [.students]) {
             var used = Set(rows(.students).map { $0.s("id") })
-            for p in names {
+            for var s in new {
                 var id = uid()
                 while used.contains(id) { id = uid() }
                 used.insert(id)
-                append(.students, Student(id: id, first: p.first, surname: p.surname).asRow)
+                s.id = id
+                append(.students, s.asRow)
                 ids.append(id)
             }
             touch(.students)
@@ -117,8 +118,10 @@ extension Database {
 
     // MARK: Logs
 
-    func addLessonNote(students ids: [String], subject: String, note: String) {
-        let d = todayISO(), t = nowHHMM()
+    /// Adds a lesson note to each student. A note for an earlier day has no time, because the time it is
+    /// typed is not when it happened.
+    func addLessonNote(students ids: [String], date: String = todayISO(), subject: String, note: String) {
+        let d = date, t = date == todayISO() ? nowHHMM() : ""
         for sid in ids {
             append(.lessonnotes, ["id": uid(), "student_id": sid, "date": d, "time": t, "subject": subject, "note": note])
         }
@@ -200,19 +203,15 @@ extension Database {
         return out.sorted { $0.time > $1.time }
     }
 
+    /// The latest results and lesson notes, for Today. Wellbeing, behaviour and plan notes are left out,
+    /// because Today can be on a projector.
     func recentActivity(limit: Int = 5) -> [ActivityItem] {
         var all: [ActivityItem] = []
         var n = 0
         func nid(_ k: String, _ x: Row) -> String { n += 1; return "\(k)-\(x.s("id"))-\(n)" }
-        for x in rows(.wellbeing) { all.append(ActivityItem(id: nid("well", x), date: x.s("date"), who: x.s("student_id"), kind: "Wellbeing", text: x.s("note"))) }
-        for x in rows(.behaviour) { all.append(ActivityItem(id: nid("beh", x), date: x.s("date"), who: x.s("student_id"), kind: "Behaviour", text: x.s("note"))) }
         for x in rows(.lessonnotes) {
             all.append(ActivityItem(id: nid("les", x), date: x.s("date"), who: x.s("student_id"),
                                     kind: (x.s("subject").isEmpty ? "Lesson" : x.s("subject")) + " note", text: x.s("note")))
-        }
-        for x in rows(.plannotes) {
-            all.append(ActivityItem(id: nid("plan", x), date: x.s("date"), who: x.s("student_id"),
-                                    kind: x.s("type").isEmpty ? "Plan note" : x.s("type"), text: x.s("note")))
         }
         for x in rows(.assessments) {
             all.append(ActivityItem(id: nid("assess", x), date: x.s("date"), who: x.s("student_id"), kind: "Assessment",

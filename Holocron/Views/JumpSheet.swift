@@ -10,7 +10,7 @@ struct JumpSheet: View {
     @FocusState private var focused: Bool
 
     /// Names stay off the list while a Class screen could be showing them to the room.
-    private var namesOK: Bool { model.classScreens.isEmpty && model.nav != .classScreen }
+    private var namesOK: Bool { model.classScreens.isEmpty && !model.detailsHidden && model.nav != .classScreen }
 
     var body: some View {
         VStack(spacing: 0) {

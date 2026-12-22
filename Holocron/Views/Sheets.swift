@@ -489,7 +489,7 @@ struct PlanSheet: View {
         NoteBox(label: "Independent work", text: $draft.independent, lines: 3)
         NoteBox(label: "Reflection", text: $draft.reflection, lines: 3)
         NoteBox(label: "Resources and links", hint: "one per line, a label then the link", text: $draft.resources, lines: 3, placeholder: "Slides https://...", scannable: true)
-        LineField(label: "Curriculum codes", text: $draft.codes, placeholder: "AC9M6N05, AC9E6LY06")
+        LineField(label: "Curriculum codes", text: $draft.codes, placeholder: "VC2M3A02, VC2E3LY03")
         VStack(alignment: .leading, spacing: 6) {
             FieldLabel(text: "ATL skills")
             ChipToggles(options: PYP.atlSkills, value: $draft.atl)

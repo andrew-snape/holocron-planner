@@ -415,7 +415,7 @@ struct ClassScreenView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(spacing: 26) {
-                    BoardTimerCard(swatch: BoardStyle.teal)
+                    BoardTimerCard(swatch: BoardStyle.teal, ringSize: 160)
                     ClassGroupsCard(subject: subj)
                 }
                 .frame(width: 340)

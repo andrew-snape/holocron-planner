@@ -179,12 +179,16 @@ func hrs(_ m: Double) -> String {
 }
 func hrs(_ m: Int) -> String { hrs(Double(m)) }
 
-/// "9:30 am"
+/// A stored time as 24-hour time, such as 09:05 or 13:45. The one way times are written in Holocron.
 func fmtTime(_ t: String) -> String {
     guard let v = hm(t) else { return "" }
-    let h = v / 60, m = v % 60
-    let h12 = (h % 12) == 0 ? 12 : h % 12
-    return "\(h12):" + (m < 10 ? "0" : "") + String(m) + " " + (h < 12 ? "am" : "pm")
+    return String(format: "%02d:%02d", v / 60, v % 60)
+}
+
+/// A moment as 24-hour time.
+func fmtTime(_ d: Date) -> String {
+    let c = Calendar.current.dateComponents([.hour, .minute], from: d)
+    return String(format: "%02d:%02d", c.hour ?? 0, c.minute ?? 0)
 }
 
 /// Why a gap between two periods is shown: "Eating and recess", "Eating and lunch" or just "Eating".
@@ -200,4 +204,41 @@ func uid() -> String {
     var tail = ""
     for _ in 0..<4 { tail.append(idDigits[Int.random(in: 0..<idDigits.count)]) }
     return String(ms, radix: 36) + tail
+}
+
+/// Dates as day first (Australian), ISO, or an Excel day number. Returns nil when unsure.
+func dayFirstISO(_ raw: String) -> String? {
+    let v = raw.split(whereSeparator: { $0 == " " || $0 == "T" }).first.map(String.init) ?? raw
+    if let n = Double(v), !v.contains("-"), !v.contains("/"), n > 20000, n < 80000 {
+        // Excel counts days from 30 December 1899.
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "UTC")!
+        let base = c.date(from: DateComponents(year: 1899, month: 12, day: 30))!
+        guard let d = c.date(byAdding: .day, value: Int(n), to: base) else { return nil }
+        let p = c.dateComponents([.year, .month, .day], from: d)
+        return Cal.make(p.year!, p.month!, p.day!)
+    }
+    let parts = v.split(whereSeparator: { $0 == "-" || $0 == "/" || $0 == "." }).compactMap { Int($0) }
+    guard parts.count == 3 else { return nil }
+    var (y, m, d) = parts[0] > 31 ? (parts[0], parts[1], parts[2]) : (parts[2], parts[1], parts[0])
+    if y < 100 { y += 2000 }
+    guard (1...12).contains(m), (1...31).contains(d), (1990...2100).contains(y) else { return nil }
+    var c = Calendar(identifier: .gregorian)
+    c.timeZone = TimeZone(identifier: "UTC")!
+    guard let date = c.date(from: DateComponents(year: y, month: m, day: d)),
+          c.component(.day, from: date) == d else { return nil }
+    return Cal.make(y, m, d)
+}
+
+/// A birth date from a class list: 14/03/2017, 2017-03-14, 14 March 2017, 14-Mar-17 or an Excel day number.
+/// Day first, never month first. Nil when it cannot be read or is not in the past.
+func birthISO(_ raw: String, today: String = todayISO()) -> String? {
+    let months = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
+    var v = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    let words = v.split(whereSeparator: { " -/.,".contains($0) }).map(String.init)
+    if words.count == 3, let m = months.firstIndex(where: { words[1].hasPrefix($0) }) {
+        v = "\(words[0])-\(m + 1)-\(words[2])"
+    }
+    guard let iso = dayFirstISO(v.uppercased()), iso < today else { return nil }
+    return iso
 }

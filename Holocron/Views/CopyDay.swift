@@ -8,7 +8,7 @@ extension AppModel {
         let md = db.dayMarkdown(date, includeDevotion: isEnabled(.devotion))
         let html = htmlFromMarkdown(md)
         let pb = NSPasteboard.general
-        pb.clearContents()
+        pb.prepareForNewContents(with: .currentHostOnly)
         pb.setString(plainFromMarkdown(md), forType: .string)
         pb.setString(html, forType: .html)
         if let attr = try? NSAttributedString(

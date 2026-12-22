@@ -320,6 +320,8 @@ struct NoteBox: View {
     var scannable = false
     /// Adds a Dictate button that types what the teacher says into the box, on this Mac.
     var dictatable = false
+    /// Adds a Proofread button under the box. Not for wellbeing, behaviour, medical, adjustments or plan notes.
+    var proofreads = false
     @State private var scanner = TextScanner()
     @State private var dictation = Dictation()
 
@@ -395,6 +397,7 @@ struct NoteBox: View {
                 .background(Color.fieldBG)
                 .clipShape(RoundedRectangle(cornerRadius: Radius.field, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: Radius.field, style: .continuous).stroke(Color.fieldStroke, lineWidth: 0.5))
+            if proofreads { ProofreadBar(text: $text).disabled(dictation.isBusy) }
         }
         .scanText(scannable, scanner: scanner) { text = TextScan.appending($0, to: text) }
         .onChange(of: text) { _, _ in
@@ -534,7 +537,7 @@ struct Avatar: View {
                 .buttonStyle(.plain)
                 .help("Show a larger photo")
                 .accessibilityLabel("Show larger photo of \(student.fullName)")
-                .popover(isPresented: $showLarge, arrowEdge: .bottom) { LargePhoto(student: student) }
+                .popover(isPresented: $showLarge, arrowEdge: .bottom) { LargePhoto(student: student).coversStudentDetails() }
         } else {
             circle(img)
         }

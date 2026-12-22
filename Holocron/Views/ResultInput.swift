@@ -27,7 +27,7 @@ struct ResultModePicker: View {
         }
         .pickerStyle(.segmented)
         .labelsHidden()
-        .frame(width: 190)
+        .frame(width: 190, alignment: .leading)
         .accessibilityLabel("Result type")
         .help("Type a score, or pick Extending, Mastering, Consolidating, Developing, Emerging or Modified")
     }

@@ -6,7 +6,7 @@ Everything built so far, with the version it arrived in ([Holocron/CHANGELOG.md]
 
 | Feature | Version | Notes |
 |---|---|---|
-| Today | Start | Every block of the day in a list, current period highlighted, birthdays coming up, quote card, to-do panel. Nothing shows on weekends and holidays. |
+| Today | Start | Every block of the day in a list, current period highlighted, birthdays coming up, quote card, to-do panel. Nothing shows on weekends. In the holidays it says when the next term starts, and it moves to the new day by itself if Holocron is left open (1.45). |
 | To-do on Today | Start | Add with an optional due date, tick off. Add is disabled while the box is empty, and the heading reads To-do (1.9.1). |
 | To-do in plain words | Unreleased | Type "remind me to print excursion forms Friday". The lead-in and date words come out and the due date is filled in for you to change or untick. Worked out in code (Australian day-month order, weeks from Monday, a bare Friday is the coming one), so it works with Apple Intelligence off. The Add a To-Do shortcut uses a stricter version that only takes a date when it is safe. |
 | Draft lesson | Unreleased | In the lesson editor, Draft lesson… drafts tuning in, explicit teaching, independent work and reflection from the summary. It fills the empty steps, or replaces yours if you tick Replace. Never uses student names (every name on the roll is masked, so a word that is also a name, such as Mark or Grace, is masked too). Needs Apple Intelligence. |
@@ -48,6 +48,11 @@ Everything built so far, with the version it arrived in ([Holocron/CHANGELOG.md]
 | Feature | Version | Notes |
 |---|---|---|
 | Student records | Start | Class list and a record with tabs: Summary, Notes, Assessment, ILP and NCCD, Interviews, Work, Report, Details. Notes holds lesson, wellbeing and behaviour entries together (unreleased), and the Summary starts with counts and the latest result per subject (unreleased). Photos, birth dates and adjustments stay in the student folder. |
+| Class list details | 1.46 | Add class list reads birth date, parents, house and preferred name when the heading row is copied too (`ClassListParse`). Never changes a student on the roll. |
+| Dated notes | 1.46 | Date box and Yesterday button in Quick log and on a lesson note. An earlier day is saved with no time. |
+| Hide student details | 1.46 | `AppModel.detailsHidden`, `coversStudentDetails()`. On by itself while a Class screen is open. Quick log keeps names and photos and hides the counts. |
+| Proofread | 1.46 | `Proofreader` on device, checked by `ProofreadCheck`: names, numbers and line breaks must match. Not offered on wellbeing, behaviour, medical, adjustments or plan notes. |
+| Copies stay on this Mac | 1.46 | `copyText` uses `currentHostOnly`. The two AI guides are the exception. Copying selected text with Cmd+C is not covered. |
 | Search | 1.9.0 | A search field in the Students toolbar. |
 | New Student, Log Note | 1.9.0 | File menu, Cmd+N and Cmd+L. |
 | Quick log | Start | Pick several students from the photo grid and log one note. Badges show today's entries. |
@@ -127,6 +132,7 @@ Siri, Spotlight and Shortcuts arrived in 1.10.0 ([Intents/HolocronIntents.swift]
 | Option+Cmd+C | Copy the day (Today) |
 | Cmd+P, Shift+Cmd+P | Print the week, save it as a PDF (Week) |
 | Shift+Cmd+R | Reload from the folder |
+| Shift+Cmd+H | Hide or show student details |
 | Shift+Cmd+/ | Holocron Help |
 | Cmd+S | Save a lesson or unit sheet |
 | Return, Escape | Confirm or close a sheet |

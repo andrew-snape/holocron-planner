@@ -81,10 +81,14 @@ struct GeneralPane: View {
                     TextField(model.className, text: Binding(get: { db.classNameSetting }, set: { db.setClassName($0) }))
                         .textFieldStyle(.roundedBorder)
                         .labelsHidden()
-                        .frame(width: 200)
+                        .frame(width: 200, alignment: .leading)
+                }
+                Picker("Year level", selection: Binding(get: { db.yearLevel }, set: { db.setSetting(Database.yearLevelKey, $0) })) {
+                    Text("Not set").tag("")
+                    ForEach(Database.yearLevels, id: \.self) { Text($0).tag($0) }
                 }
             } footer: {
-                Text("Shown at the top of the main sidebar and on student summaries and report packs. Leave it empty to use the name in the class list.")
+                Text("The year level is used when Apple Intelligence drafts lessons and summaries. The class name is shown at the top of the main sidebar and on student summaries and report packs. Leave it empty to use the name in the class list.")
             }
 
             Section {
@@ -199,7 +203,7 @@ struct TimetablePane: View {
                         TextField("Name", text: ed.periodBinding(p.period, "name"))
                             .textFieldStyle(.roundedBorder)
                             .labelsHidden()
-                            .frame(width: 160)
+                            .frame(width: 160, alignment: .leading)
                         Spacer()
                         DatePicker("Start", selection: ed.timeBinding(p.period, "start"), displayedComponents: .hourAndMinute)
                             .labelsHidden()
@@ -226,7 +230,7 @@ struct TimetablePane: View {
                             Text("DOTTL").tag("dottl")
                         }
                         .labelsHidden()
-                        .frame(width: 130)
+                        .frame(width: 130, alignment: .leading)
                         SubjectColourButton(hex: ed.cellBinding(.subjects, i, "colour"))
                         Spacer()
                     }

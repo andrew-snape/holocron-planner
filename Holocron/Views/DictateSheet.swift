@@ -247,14 +247,14 @@ private struct NoteRow: View {
                 Picker("", selection: $note.kind) {
                     ForEach(QuickKind.allCases) { Text($0.rawValue).tag($0) }
                 }
-                .labelsHidden().frame(width: 130)
+                .labelsHidden().frame(width: 130, alignment: .leading)
                 .accessibilityLabel("Kind of note")
                 if note.kind == .lesson {
                     Picker("", selection: $note.subject) {
                         Text("No subject").tag("")
                         ForEach(db.subjectNames, id: \.self) { Text($0).tag($0) }
                     }
-                    .labelsHidden().frame(width: 150)
+                    .labelsHidden().frame(width: 150, alignment: .leading)
                     .accessibilityLabel("Subject")
                 }
                 Spacer(minLength: 0)

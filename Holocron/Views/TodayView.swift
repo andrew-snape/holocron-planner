@@ -111,7 +111,7 @@ struct BreakRow: View {
     var body: some View {
         let label = breakLabel(from: from, to: to)
         HStack(spacing: 14) {
-            Text("\(from) to \(to)").font(.system(size: 12.5, design: .rounded)).frame(width: 106, alignment: .leading)
+            Text("\(fmtTime(from)) to \(fmtTime(to))").font(.system(size: 12.5, design: .rounded)).frame(width: 118, alignment: .leading)
             Text(label).font(.caption1)
             Spacer()
         }
@@ -161,11 +161,13 @@ struct BlockRow: View {
         HStack(alignment: .top, spacing: 0) {
             Rectangle().fill(tone.barColor).frame(width: 4)
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(run.start) to \(run.end)").font(.system(size: 13, weight: .medium, design: .rounded))
+                Text("\(fmtTime(run.start)) to \(fmtTime(run.end))").font(.system(size: 13, weight: .medium, design: .rounded))
                 Text(run.name).font(.small).foregroundStyle(Color.ink2)
             }
-            .frame(width: 112, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(width: 124, alignment: .leading)
             .padding(.leading, 12)
+            .padding(.trailing, 12)
             .padding(.vertical, 11)
 
             VStack(alignment: .leading, spacing: 3) {
@@ -303,7 +305,7 @@ struct SidePanel: View {
 
             TodoPanel()
 
-            if !bd.isEmpty {
+            if !bd.isEmpty && !model.detailsHidden {
                 Text("Birthdays").font(.body1Semibold).padding(.top, 4)
                 ForEach(bd) { b in
                     VStack(alignment: .leading, spacing: 2) {
@@ -317,8 +319,11 @@ struct SidePanel: View {
             }
 
             Text("Recent notes").font(.body1Semibold).padding(.top, 4)
-            if recent.isEmpty {
-                Text("Notes you add against students show here.").font(.caption1).foregroundStyle(Color.ink2)
+            if model.detailsHidden {
+                Text("Student details are hidden.").font(.caption1).foregroundStyle(Color.ink2)
+                Button("Show student details") { model.setDetailsHidden(false) }.controlSize(.small)
+            } else if recent.isEmpty {
+                Text("Lesson notes and results show here. Wellbeing and behaviour do not.").font(.caption1).foregroundStyle(Color.ink2)
             } else {
                 ForEach(recent) { a in
                     VStack(alignment: .leading, spacing: 2) {
@@ -362,7 +367,7 @@ struct NowCard: View {
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     Text(now != nil ? "NOW" : "NEXT").font(.smallBold).foregroundStyle(tone.inkColor)
                     Text(subj).font(.hSection).foregroundStyle(tone.inkColor)
-                    Text("\(shown.start) to \(shown.end)").font(.label).foregroundStyle(tone.inkColor.opacity(0.8))
+                    Text("\(fmtTime(shown.start)) to \(fmtTime(shown.end))").font(.label).foregroundStyle(tone.inkColor.opacity(0.8))
                     Spacer()
                     Button { openWindow(id: "classscreen", value: ClassTarget(date: date, per: shown.lead.period, board: false)) } label: {
                         Label("Class screen", systemImage: "tv")
@@ -379,7 +384,7 @@ struct NowCard: View {
                     Text("\(b - minutes) minutes left").font(.caption1).foregroundStyle(tone.inkColor)
                 }
                 if now != nil, let n = next {
-                    Text("Then \(n.subject) at \(n.start)").font(.caption1).foregroundStyle(tone.inkColor).fixedSize(horizontal: false, vertical: true)
+                    Text("Then \(n.subject) at \(fmtTime(n.start))").font(.caption1).foregroundStyle(tone.inkColor).fixedSize(horizontal: false, vertical: true)
                 }
             }
             .padding(Space.card)

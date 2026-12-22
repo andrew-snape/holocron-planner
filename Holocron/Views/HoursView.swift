@@ -225,7 +225,7 @@ private struct DottlForm: View {
                         ForEach(Lists.dottlTypes, id: \.self) { Text($0).tag($0) }
                     }
                     .labelsHidden()
-                    .frame(width: 210)
+                    .frame(width: 210, alignment: .leading)
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     FieldLabel(text: "Minutes")

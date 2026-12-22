@@ -98,10 +98,10 @@ struct HelpCommands: Commands {
                 .disabled(!model.folder.plannerExists)
             }
             Button("Copy CSV Guide for AI") {
-                model.copyText(CSVGuide.text, toast: "CSV guide copied. Paste it into your AI chat.")
+                model.copyText(CSVGuide.text, toast: "CSV guide copied. Paste it into your AI chat.", thisMacOnly: false)
             }
             Button("Copy Guide for AI Assistants") {
-                model.copyText(model.aiGuideText(), toast: "Guide copied. It includes a privacy notice for the student part.")
+                model.copyText(model.aiGuideText(), toast: "Guide copied. It includes a privacy notice for the student part.", thisMacOnly: false)
             }
             .disabled(!model.folder.exists())
             Divider()

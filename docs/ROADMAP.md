@@ -2,6 +2,20 @@
 
 Suggestions, not promises. Each one is tied to something in the code or the history. Sizes are rough: S is under a day, M a few days, L about a week or more. Problems already known are in [PROBLEMS.md](PROBLEMS.md). A teacher-first plan for the interface, new functions and the look, with a release order, is in [Claude outputs/holocron-teacher-plan.md](../Claude%20outputs/holocron-teacher-plan.md).
 
+## Agreed on 22 Dec 2026, not built yet
+
+Andrew chose these from the December review. Order and sizes are a guide.
+
+| Release | What | Size |
+|---|---|---|
+| 1.46 Ready for Year 3 (released 22 Dec 2026) | Year level setting, dated lesson notes, more columns in Add class list, Hide student details, student text copied on this Mac only, 24-hour times, layout faults, grammar and Proofread | M |
+| 1.47 Reports to Copilot | Reports screen, whole-class judgement grid, Reported tick on subjects, copy for one student or the class, paste back, report drafting removed | M to L |
+| 1.48 Cleaner screens | Calmer Today, five-tab student page, notes first, tidy sidebar, shorter lesson plan | M |
+| 1.49 Daily speed and backups | Not noted lately, Save and next, drop a results file, copy and repeat lessons, support and extension, a backup every day | M |
+| Later | Touch ID lock | S |
+
+Report comments will be written in Copilot, so T3 to T7 below no longer apply to them.
+
 ## Now
 
 | Item | Why | Size |

@@ -911,28 +911,31 @@ enum DotPointDrafter {
 
 @Generable
 struct DraftedIntent {
-    @Guide(description: "The learning intention, beginning \"We are learning to\", short and in words Year 6 students understand")
+    @Guide(description: "The learning intention, beginning \"We are learning to\", short and in words the students understand")
     var intention: String
     @Guide(description: "Three or four success criteria, each beginning \"I can\", concrete and checkable", .count(3...4))
     var criteria: [String]
 }
 
 enum IntentDrafter {
-    private static let instructions = """
-        You help a Year 6 teacher in Australia, at an IB PYP school, plan a lesson. Write a learning intention and \
+    private static func instructions(_ teacher: String) -> String { """
+        You help a \(teacher) in Australia, at an IB PYP school, plan a lesson. Write a learning intention and \
         success criteria in Australian English, matched to the lesson described. Do not add content that is not \
         suggested by the description.
         """
+    }
 
     /// Loads the model when a lesson form opens, so the draft starts sooner.
-    static func prewarm() {
+    static func prewarm(teacher: String) {
         guard Intelligence.isAvailable else { return }
+        let instructions = instructions(teacher)
         let session = LanguageModelSession(instructions: instructions)
         WarmSessions.put("intent", session: session, instructions: instructions)
         Intelligence.prewarm(session, prefix: "Subject: ")
     }
 
-    static func draft(subject: String, summary: String, unit: Row?, teaching: String) async throws -> DraftedIntent {
+    static func draft(teacher: String, subject: String, summary: String, unit: Row?, teaching: String) async throws -> DraftedIntent {
+        let instructions = instructions(teacher)
         let session = WarmSessions.take("intent", instructions: instructions)?.session ?? LanguageModelSession(instructions: instructions)
         var about = "Subject: \(subject)"
         if !summary.trimmed.isEmpty { about += "\nLesson: \(summary.trimmed.prefix(400))" }

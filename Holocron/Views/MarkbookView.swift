@@ -68,7 +68,7 @@ struct MarkbookView: View {
                         ForEach(subjects, id: \.self) { Text($0).tag($0) }
                     }
                     .labelsHidden()
-                    .frame(width: 190)
+                    .frame(width: 190, alignment: .leading)
                 }
                 Spacer()
                 legend
@@ -122,7 +122,7 @@ struct MarkbookView: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button { export(grid, db) } label: { Label("Export CSV…", systemImage: "square.and.arrow.up") }
-                    .disabled(grid.tasks.isEmpty)
+                    .disabled(grid.tasks.isEmpty || model.detailsHidden)
                     .help("Save this grid as a CSV file you can open in a spreadsheet")
             }
         }

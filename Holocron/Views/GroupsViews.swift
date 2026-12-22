@@ -47,7 +47,7 @@ struct GroupsSheet: View {
             Picker("", selection: $mode) {
                 ForEach(Mode.allCases) { Text($0.rawValue).tag($0) }
             }
-            .pickerStyle(.segmented).labelsHidden().frame(width: 260)
+            .pickerStyle(.segmented).labelsHidden().frame(width: 260, alignment: .leading)
             HStack(spacing: 14) {
                 Stepper("Groups: \(count)", value: $count, in: 2...8).fixedSize()
                 if mode == .mixed {

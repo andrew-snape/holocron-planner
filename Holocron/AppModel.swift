@@ -221,7 +221,20 @@ final class AppModel {
     let weather = BoardWeather()
     /// The Class screens on show, in the window, popped out or in the sidebar.
     /// Siri leaves names out while any are.
-    var classScreens: Set<UUID> = []
+    var classScreens: Set<UUID> = [] {
+        didSet { if classScreens.isEmpty || oldValue.isEmpty { showDetailsAnyway = false } }
+    }
+    /// Set with Hide Student Details in the View menu or the toolbar.
+    private var hideDetails = false
+    /// Set when the teacher shows the details while a Class screen is open. Ends when the last one closes.
+    private var showDetailsAnyway = false
+    /// True when student records, results and work are covered on screen: by hand, or while a Class screen is open.
+    var detailsHidden: Bool { hideDetails || (!classScreens.isEmpty && !showDetailsAnyway) }
+
+    func setDetailsHidden(_ on: Bool) {
+        hideDetails = on
+        showDetailsAnyway = !on && !classScreens.isEmpty
+    }
     /// The students and subjects last given to Siri, so they are only sent again when they change.
     @ObservationIgnored private var siriVocabulary = ""
 
@@ -420,10 +433,11 @@ final class AppModel {
         if let toast { showToast(toast) }
     }
 
-    /// Puts text on the clipboard and says so.
-    func copyText(_ text: String, toast: String = "Copied") {
+    /// Puts text on the clipboard and says so. It stays on this Mac, so Universal Clipboard does not offer
+    /// a student's details on another device. Pass `thisMacOnly: false` only for text with nothing about a student.
+    func copyText(_ text: String, toast: String = "Copied", thisMacOnly: Bool = true) {
         let pb = NSPasteboard.general
-        pb.clearContents()
+        pb.prepareForNewContents(with: thisMacOnly ? .currentHostOnly : [])
         pb.setString(text, forType: .string)
         showToast(toast)
     }
@@ -552,6 +566,7 @@ final class AppModel {
     /// last class's rows. Loading never schedules a save, and unreadable files are never written.
     private func forgetClassState() {
         for t in TableName.allCases { db.load(t, header: t.header, rows: []) }
+        showDetailsAnyway = false
         db.clearUndo()
         baseRows.removeAll()
         copyMarks.removeAll()

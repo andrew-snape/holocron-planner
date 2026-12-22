@@ -130,7 +130,7 @@ struct TermView: View {
                         ForEach(subs, id: \.self) { Text($0).tag($0) }
                     }
                     .labelsHidden()
-                    .frame(width: 160)
+                    .fixedSize()
                     .help("Choose the subject to show")
                 }
             }
@@ -147,10 +147,10 @@ private struct TermGridScroller: View {
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: true) {
-            TermGrid(build: build, tone: tone, colW: max(150, (viewport - 20 - TermGrid.labelW - 4 * 5) / 5))
+            TermGrid(build: build, tone: tone, colW: max(118, (viewport - 20 - TermGrid.labelW - 4 * 5) / 5))
         }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { viewport = $0 }
         .padding(10)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { viewport = $0 }
         .background(Color.fillFaint)
         .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
     }
@@ -211,7 +211,7 @@ struct TermGrid: View {
                 Color.clear.frame(width: TermGrid.labelW, height: 1)
                 ForEach(0..<5, id: \.self) { i in
                     Text(Cal.weekdayLong[i]).font(.caption1Semibold)
-                        .frame(width: colW, alignment: .leading).padding(.horizontal, 4)
+                        .padding(.horizontal, 4).frame(width: colW, alignment: .leading)
                 }
             }
             ForEach(build.weeks) { w in
@@ -629,7 +629,7 @@ struct DevotionView: View {
                         }
                     }
                     .labelsHidden()
-                    .frame(width: 300)
+                    .frame(width: 300, alignment: .leading)
                     .help("Pick a devotion by date")
                 }
             }
