@@ -6,7 +6,7 @@ Bugs and risks found so far, taken from `git log` and the commits. Each entry ha
 
 - **Symptom:** Undo changed the words in a note box, but the old words could still be saved.
 - **Cause:** `NSTextView` undo does not always send `textDidChange`, so the binding in `SpellCheckField` kept the earlier text.
-- **Fix:** Each box has its own `UndoManager`, and its undo and redo notifications update the binding. A change from outside, such as Proofread's Use, goes through `shouldChangeText` so it can be undone.
+- **Fix:** Each box has its own `UndoManager`, and its undo and redo notifications update the binding. Only Proofread's Use can be undone (`UndoableChange`). Any other change from outside clears the box's undo, and a box that shows a different record needs an `.id` for that record, so Undo never puts one record's words in another.
 - **Where:** 1.46, `Holocron/Views/SpellCheckField.swift`. Checked with a small test window: typing, Use, undo twice, redo, then clearing the box.
 
 ## An old school day stayed on show in the holidays

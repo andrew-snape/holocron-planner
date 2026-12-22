@@ -12,6 +12,7 @@ Andrew chose these from the December review. Order and sizes are a guide.
 | 1.47 Reports to Copilot | Reports screen, whole-class judgement grid, Reported tick on subjects, copy for one student or the class, paste back, report drafting removed | M to L |
 | 1.48 Cleaner screens | Calmer Today, five-tab student page, notes first, tidy sidebar, shorter lesson plan | M |
 | 1.49 Daily speed and backups | Not noted lately, Save and next, drop a results file, copy and repeat lessons, support and extension, a backup every day | M |
+| After 1.46: small follow-ups | Add class list without a heading row: warn when a line is skipped, such as a name followed by a class code or birth date. Closing a covered sheet should ask before dropping unsaved drafts. Cover the interview sheet when details are hidden. | S |
 | Later | Touch ID lock | S |
 
 Report comments will be written in Copilot, so T3 to T7 below no longer apply to them.

@@ -362,6 +362,7 @@ do {
     check(names("Surname\tHouse\nAdams\tDeakin").isEmpty, "a surname is never moved to first name")
     check(names("Child\tLee\nAdams\tAva") == ["Lee|Child", "Ava|Adams"] && names("House\tEmma\nAdams\tAva").count == 2, "a first student whose name is also a heading")
     check(names("Name\tSurname\nAva\tAdams") == ["Ava|Adams"] && names("Name\tClass\nAva Adams\t3XX") == ["Ava|Adams"], "Name beside Surname or another column")
+    check(names("Full name\tFirst name\nAva Adams\tAva") == ["Ava|Adams"] && names("Name\tFirst name\nAdams\tAva") == ["Ava|Adams"], "Name beside First name keeps the surname")
     let wrapped = ClassListParse.parse("Name\t\"Birth\ndate\"\n\"Ava\nAdams\"\t14/03/2017", houses: houses)
     check(wrapped.first?.first == "Ava" && wrapped.first?.surname == "Adams" && wrapped.first?.birthdate == "2017-03-14", "line breaks inside name and heading cells")
     let benny = ClassListParse.parse("First name\tSurname\tPreferred name\nBenjamin\tBrown\tBenny", houses: houses)

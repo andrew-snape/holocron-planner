@@ -1,6 +1,12 @@
 import SwiftUI
 import AppKit
 
+/// Holds text that is about to be put in a box and that Undo should be able to take back, such as
+/// Proofread's Use. It counts once. Any other change from outside, such as another record, starts Undo afresh.
+final class UndoableChange {
+    var text: String? = nil
+}
+
 /// A multi-line text box that uses the Mac's spelling and grammar checker while the teacher types.
 /// It is `minLines` tall, grows to `maxLines`, then scrolls. Nothing leaves the Mac.
 /// The height comes from `sizeThatFits`, measured from the text and the width SwiftUI offers,
@@ -11,6 +17,7 @@ struct SpellCheckField: NSViewRepresentable {
     var maxLines: Int
     var isEditable: Bool = true
     var accessibilityLabel: String = ""
+    var undoable: UndoableChange? = nil
 
     static let font = NSFont.systemFont(ofSize: 13)
 
@@ -57,12 +64,14 @@ struct SpellCheckField: NSViewRepresentable {
         tv.isEditable = isEditable && context.environment.isEnabled
         tv.isSelectable = true
         guard tv.string != text else { return }
+        let canTakeBack = undoable?.text == text
+        undoable?.text = nil
         let all = NSRange(location: 0, length: (tv.string as NSString).length)
-        if tv.isEditable, !text.isEmpty, tv.shouldChangeText(in: all, replacementString: text) {
-            // A change such as Proofread's Use can be undone, and older typing still undoes correctly.
+        if canTakeBack, tv.isEditable, tv.shouldChangeText(in: all, replacementString: text) {
             tv.textStorage?.replaceCharacters(in: all, with: text)
             tv.didChangeText()
         } else {
+            // Older typing may belong to another record, so Undo must not bring it back here.
             tv.string = text
             context.coordinator.undo.removeAllActions()
         }

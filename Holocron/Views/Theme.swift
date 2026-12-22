@@ -324,6 +324,7 @@ struct NoteBox: View {
     var proofreads = false
     @State private var scanner = TextScanner()
     @State private var dictation = Dictation()
+    @State private var undoable = UndoableChange()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -385,7 +386,7 @@ struct NoteBox: View {
             ZStack(alignment: .topLeading) {
                 SpellCheckField(text: $text, minLines: lines, maxLines: lines + 6,
                                 // Locked while listening, so the words heard cannot overwrite an edit.
-                                isEditable: !dictation.isBusy, accessibilityLabel: label)
+                                isEditable: !dictation.isBusy, accessibilityLabel: label, undoable: undoable)
                 if text.isEmpty && !placeholder.isEmpty {
                     Text(placeholder)
                         .font(.system(size: 13))
@@ -397,7 +398,7 @@ struct NoteBox: View {
                 .background(Color.fieldBG)
                 .clipShape(RoundedRectangle(cornerRadius: Radius.field, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: Radius.field, style: .continuous).stroke(Color.fieldStroke, lineWidth: 0.5))
-            if proofreads { ProofreadBar(text: $text).disabled(dictation.isBusy) }
+            if proofreads { ProofreadBar(text: $text, undoable: undoable).disabled(dictation.isBusy) }
         }
         .scanText(scannable, scanner: scanner) { text = TextScan.appending($0, to: text) }
         .onChange(of: text) { _, _ in

@@ -979,6 +979,7 @@ struct ReportTab: View {
             NoteBox(label: "Notes for drafting", hint: "only used for drafts, such as the unit project, a goal or a specialist's comment",
                     text: Binding(get: { db.reportText(sid, sem: current, "context") }, set: { db.setReportText(sid, sem: current, "context", $0) }),
                     lines: 2, placeholder: "Built a bridge model for the unit. Goal: asking for help sooner.")
+                .id(sid + current + "context")
         }
 
         let general = db.generalComment(sid, sem: current)

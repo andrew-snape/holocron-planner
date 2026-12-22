@@ -41,11 +41,16 @@ enum ClassListParse {
                 // With only a surname column there is no telling who is who, so nothing is read.
                 guard cols["first"] != nil || cols["name"] != nil || cols["preferred"] != nil else { continue }
                 extra.preferred = tidy(value("preferred"))
-                if cols["name"] != nil, cols["first"] == nil {
-                    let whole = clean(value("name")), last = value("surname")
+                if cols["name"] != nil, cols["first"] == nil || cols["surname"] == nil {
+                    let whole = clean(value("name")), last = value("surname"), given = value("first")
                     // "Name" beside "Surname" is a first name, unless the surname is in it too.
                     if last.isEmpty || !Set(NameMatcher.fold(last)).isDisjoint(with: NameMatcher.fold(whole)) {
                         (first, surname) = NameMatcher.split(whole)
+                        // "Name" beside "First name" can hold the surname alone.
+                        if surname.isEmpty, !given.isEmpty {
+                            if NameMatcher.fold(given) != NameMatcher.fold(first) { surname = first }
+                            first = given
+                        }
                     } else { first = whole; surname = last }
                 } else {
                     first = value("first"); surname = value("surname")

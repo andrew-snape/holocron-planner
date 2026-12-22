@@ -5,6 +5,8 @@ import SwiftUI
 struct ProofreadBar: View {
     @Environment(AppModel.self) private var model
     @Binding var text: String
+    /// Shared with the box, so Undo can take Use back.
+    var undoable: UndoableChange
     @State private var source = ""
     @State private var fixed = ""
     @State private var message = ""
@@ -96,6 +98,7 @@ struct ProofreadBar: View {
 
     private func use() {
         guard text == source else { reset(); return }
+        undoable.text = fixed
         text = fixed
         reset()
     }
@@ -116,10 +119,11 @@ struct ReportTextBox: View {
     var label: String
     @Binding var text: String
     var lines: Int
+    @State private var undoable = UndoableChange()
 
     var body: some View {
-        SpellCheckField(text: $text, minLines: lines, maxLines: lines + 14, accessibilityLabel: label)
+        SpellCheckField(text: $text, minLines: lines, maxLines: lines + 14, accessibilityLabel: label, undoable: undoable)
             .textBox()
-        ProofreadBar(text: $text)
+        ProofreadBar(text: $text, undoable: undoable)
     }
 }
