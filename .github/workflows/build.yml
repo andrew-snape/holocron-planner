@@ -24,7 +24,7 @@ jobs:
 
     steps:
       - name: Check out the code
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Check that no planner or student data is in the repository
         run: |
@@ -64,7 +64,7 @@ jobs:
           ditto -c -k --keepParent --norsrc --noextattr --noqtn "$APP" "$RUNNER_TEMP/Holocron-ci-build.zip"
 
       - name: Keep the build for a week
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: Holocron-ci-build
           path: ${{ runner.temp }}/Holocron-ci-build.zip
